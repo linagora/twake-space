@@ -1,13 +1,16 @@
 import type { Sdk } from '@linagora/twake-sdk'
 
-import { isWebUrl } from '@/application/webUrl'
+import { Intents } from 'cozy-interapp'
 
 export const UPLOAD_INTENT = { action: 'UPLOAD', type: 'io.cozy.files' }
 
 // A frame that never says `ready` (Drive missing, signed out, unreachable)
 // would keep the upload pending forever. Once ready, the upload takes as long
-// as the files need.
-export const READY_TIMEOUT = 30_000
+// as the files need. A first load of Drive's intent page takes about 30 s on a
+// slow 3G.
+export const READY_TIMEOUT = 60_000
+
+const ABORTED = Symbol('aborted')
 
 /** Bytes of the file at `index` in the files sent, as Drive reports them */
 export interface UploadProgress {
@@ -57,71 +60,41 @@ export async function uploadToDrive(
   } = {}
 ): Promise<void> {
   if (!sdk) throw new Error('No platform to upload to')
-  const intent = await sdk.createIntent(UPLOAD_INTENT)
-  const href = intent.services[0]?.href
-  if (href === undefined || !isWebUrl(href)) {
-    throw new Error('No service for the Upload intent')
-  }
   if (signal?.aborted) return
-  const origin = new URL(href).origin
-  const frame = document.createElement('iframe')
-  frame.hidden = true
-  frame.src = href
-  const listening = new AbortController()
-  let waiting: ReturnType<typeof setTimeout> | undefined
-  try {
-    await new Promise<void>((resolve, reject) => {
-      signal?.addEventListener(
-        'abort',
-        () => {
-          resolve()
-        },
-        { signal: listening.signal }
-      )
-      waiting = setTimeout(() => {
-        reject(new Error('The Upload intent never got ready'))
-      }, READY_TIMEOUT)
-      window.addEventListener(
-        'message',
-        event => {
-          if (event.origin !== origin || event.source !== frame.contentWindow) {
-            return
-          }
-          const data: unknown = event.data
-          if (typeof data !== 'object' || data === null || !('type' in data)) {
-            return
-          }
-          // A second `ready` (the frame reloaded) would store the files twice
-          if (data.type === `intent-${intent.id}:ready`) {
-            if (waiting === undefined) return
-            clearTimeout(waiting)
-            waiting = undefined
-            frame.contentWindow?.postMessage(
-              { driveId, files, progress: true },
-              origin
-            )
-          } else if (data.type === `intent-${intent.id}:result`) {
-            const progress = readProgress(
-              'result' in data ? data.result : null,
-              files.length
-            )
-            if (progress) onProgress?.(progress)
-          } else if (data.type === `intent-${intent.id}:done`) {
-            resolve()
-          } else if (
-            data.type === `intent-${intent.id}:error` ||
-            data.type === `intent-${intent.id}:cancel`
-          ) {
-            reject(new Error('Drive did not store the files', { cause: data }))
-          }
-        },
-        { signal: listening.signal }
-      )
-      document.body.append(frame)
+  const container = document.createElement('div')
+  container.hidden = true
+  document.body.append(container)
+  const started = new Intents({ client: sdk })
+    .create(UPLOAD_INTENT.action, UPLOAD_INTENT.type, {
+      driveId,
+      files,
+      progress: true
     })
+    .start(container, {
+      readyTimeout: READY_TIMEOUT,
+      onResult: result => {
+        const progress = readProgress(result, files.length)
+        if (progress) onProgress?.(progress)
+      }
+    })
+  const listening = new AbortController()
+  try {
+    const stored = await Promise.race([
+      started,
+      new Promise<typeof ABORTED>(resolve => {
+        signal?.addEventListener(
+          'abort',
+          () => {
+            resolve(ABORTED)
+          },
+          { signal: listening.signal }
+        )
+      })
+    ])
+    if (stored === null) throw new Error('Drive did not store the files')
   } finally {
-    clearTimeout(waiting)
     listening.abort()
-    frame.remove()
+    started.stop()
+    container.remove()
   }
 }
