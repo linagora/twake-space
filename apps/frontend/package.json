@@ -2,6 +2,7 @@
   "name": "@twake-space/frontend",
   "version": "0.1.54",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "rsbuild dev",
