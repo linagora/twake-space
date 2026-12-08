@@ -1,5 +1,13 @@
 import { pino } from 'pino'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi
+} from 'vitest'
 import { createTestDb, type TestDb } from '../../infra/testing.ts'
 import { listenInMemory } from '../live/testing.ts'
 import { postgresAuthStore, scheduleRevocationSweep } from './store.ts'
@@ -18,6 +26,19 @@ describe('revoke', () => {
 
     expect(await store.isRevoked('session-1')).toBe(true)
     expect(await store.isRevoked('session-2')).toBe(false)
+  })
+
+  it('builds the SQL of its revocation check once', async () => {
+    const store = postgresAuthStore(testDb.db)
+    const select = vi.spyOn(testDb.db, 'select')
+    onTestFinished(() => {
+      select.mockRestore()
+    })
+
+    await store.isRevoked('session-1')
+    await store.isRevoked('session-2')
+
+    expect(select).not.toHaveBeenCalled()
   })
 
   it('closes the streams of the revoked session', async () => {

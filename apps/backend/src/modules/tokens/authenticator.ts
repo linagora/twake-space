@@ -33,28 +33,38 @@ export function apiTokenAuthenticator(
   db: Db,
   stillInOrganization: StillInOrganization
 ) {
-  return async (token: string): Promise<TokenCaller | null> => {
-    const [row] = await db
-      .select({
-        tokenId: apiTokens.id,
-        name: apiTokens.name,
-        organizationId: apiTokens.organizationId,
-        userId: apiTokens.accountId,
-        technical: apiTokens.technical,
-        role: apiTokens.role,
-        scopes: apiTokens.scopes,
-        allSpaces: apiTokens.allSpaces,
-        expiresAt: apiTokens.expiresAt,
-        stale: sql<boolean>`${lastUseStale}`
-      })
-      .from(apiTokens)
-      .where(
-        and(
-          eq(apiTokens.tokenHash, sha256(token)),
-          isNull(apiTokens.revokedAt),
-          or(isNull(apiTokens.expiresAt), gt(apiTokens.expiresAt, sql`now()`))
-        )
+  // Every request with a token runs the lookup: drizzle builds its SQL once.
+  const byHash = db
+    .select({
+      tokenId: apiTokens.id,
+      name: apiTokens.name,
+      organizationId: apiTokens.organizationId,
+      userId: apiTokens.accountId,
+      technical: apiTokens.technical,
+      role: apiTokens.role,
+      scopes: apiTokens.scopes,
+      allSpaces: apiTokens.allSpaces,
+      expiresAt: apiTokens.expiresAt,
+      stale: sql<boolean>`${lastUseStale}`
+    })
+    .from(apiTokens)
+    .where(
+      and(
+        eq(apiTokens.tokenHash, sql.placeholder('hash')),
+        isNull(apiTokens.revokedAt),
+        or(isNull(apiTokens.expiresAt), gt(apiTokens.expiresAt, sql`now()`))
       )
+    )
+    .prepare('api_token_by_hash')
+  // The UPDATE repeats the guard for concurrent requests on other replicas.
+  const touch = db
+    .update(apiTokens)
+    .set({ lastUsedAt: sql`now()` })
+    .where(and(eq(apiTokens.id, sql.placeholder('id')), lastUseStale))
+    .prepare('api_token_touch')
+
+  return async (token: string): Promise<TokenCaller | null> => {
+    const [row] = await byHash.execute({ hash: sha256(token) })
     if (!row) return null
     const { allSpaces, stale, ...caller } = row
     if (
@@ -67,14 +77,8 @@ export function apiTokenAuthenticator(
     ) {
       return null
     }
-    // A busy token would otherwise send a write on every request. The UPDATE
-    // repeats the guard for concurrent requests on other replicas.
-    if (stale) {
-      await db
-        .update(apiTokens)
-        .set({ lastUsedAt: sql`now()` })
-        .where(and(eq(apiTokens.id, row.tokenId), lastUseStale))
-    }
+    // A busy token would otherwise send a write on every request.
+    if (stale) await touch.execute({ id: row.tokenId })
     const spaceIds = allSpaces
       ? null
       : (

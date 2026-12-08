@@ -1,4 +1,14 @@
-import { and, asc, eq, exists, inArray, ne, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  inArray,
+  ne,
+  sql,
+  type SQL,
+  type SQLWrapper
+} from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Db } from '../../infra/db.ts'
@@ -81,41 +91,23 @@ export function managedSpaces(db: Db, caller: Caller, where?: SQL) {
     .orderBy(asc(spaces.name))
 }
 
-// The active spaces a caller reaches, with the role it acts with in each: its
-// account's membership, or an organization token's own role on every space it
-// covers.
-export function reachableSpaces(db: Db, caller: Caller, spaceId?: string) {
-  const covered = and(
-    coveredBy(caller),
-    eq(spaces.state, 'active'),
-    spaceId === undefined ? undefined : eq(spaces.spaceId, spaceId)
-  )
-  const fields = {
-    id: spaces.spaceId,
-    name: spaces.name,
-    createdAt: spaces.createdAt,
-    color: spaceSettings.color,
-    description: spaceSettings.description,
-    apps: spaceSettings.apps
-  }
-  const settings = eq(spaceSettings.spaceId, spaces.spaceId)
-  const { userId } = caller
-  if (userId === null) {
-    const role = caller.kind === 'token' ? caller.role : null
-    if (!role) throw new Error('an organization token has no role')
-    return db
-      .select(fields)
-      .from(spaces)
-      .leftJoin(spaceSettings, settings)
-      .where(covered)
-      .orderBy(asc(spaces.name))
-      .then(rows =>
-        rows.map(row => ({ ...row, role, pinnedAt: null, openedAt: null }))
-      )
-  }
+const reachedFields = {
+  id: spaces.spaceId,
+  name: spaces.name,
+  createdAt: spaces.createdAt,
+  color: spaceSettings.color,
+  description: spaceSettings.description,
+  apps: spaceSettings.apps
+}
+
+function spacesOfMember(
+  db: Db,
+  userId: string | SQLWrapper,
+  where: SQL | undefined
+) {
   return db
     .select({
-      ...fields,
+      ...reachedFields,
       role: spaceMembers.role,
       pinnedAt: spaceMarks.pinnedAt,
       openedAt: spaceMarks.openedAt
@@ -128,13 +120,62 @@ export function reachableSpaces(db: Db, caller: Caller, spaceId?: string) {
         eq(spaceMembers.userId, userId)
       )
     )
-    .leftJoin(spaceSettings, settings)
+    .leftJoin(spaceSettings, eq(spaceSettings.spaceId, spaces.spaceId))
     .leftJoin(
       spaceMarks,
       and(eq(spaceMarks.spaceId, spaces.spaceId), eq(spaceMarks.userId, userId))
     )
-    .where(covered)
+    .where(where)
     .orderBy(asc(spaces.name))
+}
+
+const prepareSpaceOfMember = (db: Db) =>
+  spacesOfMember(
+    db,
+    sql.placeholder('userId'),
+    and(
+      eq(spaces.organizationId, sql.placeholder('organizationId')),
+      eq(spaces.state, 'active'),
+      eq(spaces.spaceId, sql.placeholder('spaceId'))
+    )
+  ).prepare('reachable_space_of_member')
+
+// Most requests on a space check it first: drizzle builds this SQL once.
+const spaceOfMember = new WeakMap<Db, ReturnType<typeof prepareSpaceOfMember>>()
+
+// The active spaces a caller reaches, with the role it acts with in each: its
+// account's membership, or an organization token's own role on every space it
+// covers.
+export function reachableSpaces(db: Db, caller: Caller, spaceId?: string) {
+  const { userId, organizationId } = caller
+  const restricted = caller.kind === 'token' && caller.spaceIds !== null
+  if (userId !== null && spaceId !== undefined && !restricted) {
+    let prepared = spaceOfMember.get(db)
+    if (!prepared) {
+      prepared = prepareSpaceOfMember(db)
+      spaceOfMember.set(db, prepared)
+    }
+    return prepared.execute({ userId, organizationId, spaceId })
+  }
+  const covered = and(
+    coveredBy(caller),
+    eq(spaces.state, 'active'),
+    spaceId === undefined ? undefined : eq(spaces.spaceId, spaceId)
+  )
+  if (userId === null) {
+    const role = caller.kind === 'token' ? caller.role : null
+    if (!role) throw new Error('an organization token has no role')
+    return db
+      .select(reachedFields)
+      .from(spaces)
+      .leftJoin(spaceSettings, eq(spaceSettings.spaceId, spaces.spaceId))
+      .where(covered)
+      .orderBy(asc(spaces.name))
+      .then(rows =>
+        rows.map(row => ({ ...row, role, pinnedAt: null, openedAt: null }))
+      )
+  }
+  return spacesOfMember(db, userId, covered)
 }
 
 function callerOf(request: FastifyRequest) {

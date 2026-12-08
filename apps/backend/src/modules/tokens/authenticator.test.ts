@@ -192,14 +192,18 @@ describe('apiTokenAuthenticator', () => {
 
   it('sends no write for a token used within the minute', async () => {
     await aToken('tws_recent', { lastUsedAt: new Date(Date.now() - 30_000) })
-    const update = vi.spyOn(testDb.db, 'update')
+    const check = apiTokenAuthenticator(testDb.db, member)
+    const query = vi.spyOn(testDb.sql, 'unsafe')
     onTestFinished(() => {
-      update.mockRestore()
+      query.mockRestore()
     })
 
-    await authenticate('tws_recent')
+    expect(await check('tws_recent')).not.toBeNull()
 
-    expect(update).not.toHaveBeenCalled()
+    expect(query).toHaveBeenCalled()
+    expect(
+      query.mock.calls.filter(([text]) => /^\s*update/i.test(text))
+    ).toEqual([])
   })
 
   it.each([
@@ -216,5 +220,22 @@ describe('apiTokenAuthenticator', () => {
     await aToken('tws_alice', { expiresAt: new Date(Date.now() + 60_000) })
 
     expect(await authenticate('tws_alice')).not.toBeNull()
+  })
+
+  it('builds the SQL of its lookup and last use once', async () => {
+    await aToken('tws_alice', { allSpaces: true })
+    const check = apiTokenAuthenticator(testDb.db, member)
+    const select = vi.spyOn(testDb.db, 'select')
+    const update = vi.spyOn(testDb.db, 'update')
+    onTestFinished(() => {
+      select.mockRestore()
+      update.mockRestore()
+    })
+
+    await check('tws_alice')
+    await check('tws_alice')
+
+    expect(select).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
   })
 })
