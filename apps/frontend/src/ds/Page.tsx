@@ -364,9 +364,16 @@ export function PinnedSpaceHeader({
 }): ReactElement | null {
   const narrow = useNarrowScreen()
   const [away, setAway] = useState(false)
+  // A folded header is hidden, not gone up: it shows again in its place
+  if (folded && away) setAway(false)
   useEffect(() => {
     const watched = header.current
-    if (!narrow || !watched || typeof IntersectionObserver === 'undefined') {
+    if (
+      folded ||
+      !narrow ||
+      !watched ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
       return
     }
     // Gone once under the pinned header's place, not only once off the
@@ -383,7 +390,7 @@ export function PinnedSpaceHeader({
     return () => {
       observer.disconnect()
     }
-  }, [narrow, header])
+  }, [folded, narrow, header])
   if (!narrow || !(away || folded)) return null
   return (
     <Box

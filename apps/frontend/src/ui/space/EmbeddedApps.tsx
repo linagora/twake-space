@@ -391,7 +391,8 @@ export function EmbeddedApps(): ReactElement | null {
               }
               frameRef={elements[app]}
               onScroll={scrolled => {
-                scrolls.report(app, scrolled)
+                const frame = committed.current.frames[app]
+                if (frame) scrolls.report(app, frame.spaceId, scrolled)
               }}
               onFloat={floats => {
                 setFloating(current =>

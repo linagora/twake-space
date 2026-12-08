@@ -104,7 +104,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-08, [UX] On a phone the header folds while a framed app has scrolled
 
-- Decision: on a phone, a framed app's tab folds the space's header to its pinned line, the search row included, while the app reports its content scrolled (`twake-embed:scroll`), and unfolds it once the app is back at its top; the frame takes the room. This replaces "a framed app keeps the full header in view" in "A phone pins the one line space header once the full one is under its place". An app that does not report its scroll keeps the full header.
+- Decision: on a phone, a framed app's tab folds the space's header to its pinned line, the search row included, while the app reports its content scrolled (`twake-embed:scroll`), and unfolds it once the app is back at its top; the frame takes the room. This replaces "a framed app keeps the full header in view" in "A phone pins the one line space header once the full one is under its place". An app that does not report its scroll keeps the full header. Content only a little taller than the frame unfolds again once folded, as the taller frame brings it back to its top; accepted.
 - Decided by: Khaled FERJANI.
 - Why: the tabs should behave alike when scrolled, and a framed app scrolls inside its frame, where the page cannot see it.
 - Scope: the frontend; @linagora/twake-embed.

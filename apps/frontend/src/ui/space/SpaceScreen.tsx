@@ -152,7 +152,8 @@ export function SpaceScreen(): ReactElement {
   const framed = embedded !== null && embeddedUrl !== null
   // On a phone the header folds to its pinned line while the app shown
   // scrolled in its frame, as it does when the page itself scrolls
-  const folded = narrow && !filled && framed && scrolls.scrolled(embedded.app)
+  const folded =
+    narrow && !filled && framed && scrolls.scrolled(embedded.app, spaceId)
   const appsOff = space.data.chat
     ? space.data.mail
       ? null
