@@ -12,8 +12,8 @@ import type { EmbeddedApp } from '@/application/embeddedApps'
 
 // Whether the content of each framed app left its top, as the app reports it
 // (`twake-embed:scroll`): it scrolls inside its frame, where the page cannot
-// see it. On a phone the space folds its header while the app shown has.
-// Kept with the space the frame showed, since one frame serves every space.
+// see it. Kept with the space the frame showed, since one frame serves every
+// space.
 export interface FramedScroll {
   scrolled: (app: EmbeddedApp, spaceId: string) => boolean
   report: (app: EmbeddedApp, spaceId: string, scrolled: boolean) => void
