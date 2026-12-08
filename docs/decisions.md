@@ -45,3 +45,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: twake-mui gives no snackbar action style, and its PointerAlert stories draw an action on a filled surface as an inherit-coloured text button; two contained buttons offered two main choices.
 - Scope: the frontend.
+
+## 2026-12-08, [Architecture] Space reads refresh the caller's organization role once a minute
+
+- Decision: `GET /spaces` and `GET /spaces/:id` ask ldap-rest for the caller's organization role at most once a minute per person; only a person's first read, or the first after two idle minutes, waits for the answer, later refreshes run behind the response. The archives, the Bin and every write still read the role live.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the refresh cost one ldap-rest call and one write transaction on every read, and a slow ldap-rest delayed the home and every space opening; the manage menus can show a role up to a minute old since the writes check it again.
+- Scope: @twake-space/backend.

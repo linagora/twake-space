@@ -6,7 +6,7 @@ import type { HttpServer } from '../../infra/http.ts'
 import type { Directory } from '../../infra/ldap-rest.ts'
 import type { Authorize, Caller } from '../auth/index.ts'
 import { homeservers, organizations } from '../organizations/schema.ts'
-import { liveOrganizationRole } from './managers.ts'
+import { liveOrganizationRole, refreshForReads } from './managers.ts'
 import { APP_KINDS, type SpaceApp } from './resources.ts'
 import {
   organizationMembers,
@@ -154,22 +154,18 @@ export function registerSpaceRoutes(
 ) {
   const { db, authorize, workplaces, organizationDirectory } = deps
   const provided = new Set(deps.apps.map(app => APP_KINDS[app]))
+  const refreshRole = refreshForReads(db, organizationDirectory)
 
   async function withManages<T extends { id: string }>(
     request: FastifyRequest,
     caller: Caller,
     reaching: PromiseLike<T[]>
   ) {
-    // Only events copy an organization role, and an account created with its
-    // role sends none. The menus can do without a fresh role, the writes check
-    // it again.
     const [reached] = await Promise.all([
       reaching,
-      liveOrganizationRole(db, organizationDirectory, caller).catch(
-        (error: unknown) => {
-          request.log.warn({ err: error }, 'organization role not refreshed')
-        }
-      )
+      refreshRole(caller, (error: unknown) => {
+        request.log.warn({ err: error }, 'organization role not refreshed')
+      })
     ])
     const managed =
       reached.length === 0
