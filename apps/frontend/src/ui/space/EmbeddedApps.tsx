@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   createRef,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -32,7 +33,9 @@ import {
   type ShownApp
 } from '@/application/embeddedApps'
 import { isTabReady, spaceTabs } from '@/application/spaceTabs'
+import { useNarrowScreen } from '@/ds/AppFrame'
 import { KeptAlive, KeptAliveStack } from '@/ds/KeptAlive'
+import { PINNED_HEADER_HEIGHT } from '@/ds/Page'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useServices } from '@/ui/services/Services'
 import { useSession } from '@/ui/session/SessionGate'
@@ -292,6 +295,20 @@ export function EmbeddedApps(): ReactElement | null {
     committed.current = { frames, shown, here }
   })
 
+  // Below lg, where the page scrolls as a whole and a tab opens at its top,
+  // the frame fits the screen under the pinned header only: the app opens
+  // with the space's header scrolled away, its composer on screen, and so
+  // again when the page given to the tab is taken back and the header returns.
+  // After the shell's own scroll to the top, which renders before this.
+  const narrow = useNarrowScreen()
+  const stack = useRef<HTMLDivElement>(null)
+  const shownTab = shown ? `${shown.spaceId}/${shown.app}` : null
+  useLayoutEffect(() => {
+    const top = stack.current?.getBoundingClientRect().top
+    if (!narrow || shownTab === null || top === undefined) return
+    window.scrollTo(0, window.scrollY + top - PINNED_HEADER_HEIGHT)
+  }, [narrow, shownTab, filled])
+
   // The frame's URL: written in the address when its tab shows, kept for
   // when it shows again otherwise. A path for another resource is a late
   // message of the previous one, or a frame that booted before its `load`
@@ -354,6 +371,7 @@ export function EmbeddedApps(): ReactElement | null {
 
   return (
     <KeptAliveStack
+      ref={stack}
       active={shown !== null}
       reachable={floating !== null}
       role="tabpanel"

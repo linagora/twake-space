@@ -3,8 +3,10 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Space } from '@/application/spaces'
+import { PINNED_HEADER_HEIGHT } from '@/ds/Page'
 import { fakeSession, fakeUser } from '@/testing/fakeSession'
 import { fakeSpaces } from '@/testing/fakeSpaces'
+import { stubPhoneScreen } from '@/testing/phoneScreen'
 import { renderRoute, renderWithProviders } from '@/testing/renderWithProviders'
 import { EmbeddedApps } from '@/ui/space/EmbeddedApps'
 import { SpaceScreen } from '@/ui/space/SpaceScreen'
@@ -492,6 +494,28 @@ describe('EmbeddedApps', () => {
       'src',
       'https://chat.test/embed/overlay.html'
     )
+  })
+
+  it("on a phone, scrolls the space's header away so that Chat's composer shows", async () => {
+    stubPhoneScreen()
+    const scrollTo = vi.fn()
+    vi.stubGlobal('scrollTo', scrollTo)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const top = this.getAttribute('role') === 'tabpanel' ? 176 : 0
+        return DOMRect.fromRect({ y: top, width: 390, height: 648 })
+      }
+    )
+    try {
+      renderAt('/spaces/a1/chat')
+      await screen.findByTitle('Chat')
+
+      await waitFor(() => {
+        expect(scrollTo).toHaveBeenCalledWith(0, 176 - PINNED_HEADER_HEIGHT)
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it("frames the organization's own Chat when the space has one, off the space too", async () => {

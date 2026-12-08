@@ -1,5 +1,5 @@
 import { Box } from '@linagora/twake-mui'
-import type { HTMLAttributes, ReactElement, ReactNode } from 'react'
+import type { HTMLAttributes, ReactElement, ReactNode, Ref } from 'react'
 
 import { PINNED_HEADER_HEIGHT } from '@/ds/Page'
 
@@ -59,6 +59,7 @@ export function KeptAliveStack({
   active: boolean
   reachable?: boolean
   children: ReactNode
+  ref?: Ref<HTMLDivElement>
 } & Pick<
   HTMLAttributes<HTMLDivElement>,
   'role' | 'id' | 'aria-label' | 'aria-labelledby'

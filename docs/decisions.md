@@ -66,3 +66,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the search read every card's event JSON and every post of the space, 29.5% of the database time in the load run, and grows with the year of feed the retention keeps (#628). An expression index needs no column to keep in step and no table rewrite at the migration; it only holds writes to the two tables while it builds.
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [UX] On a phone, a framed app opens with the space's header scrolled away
+
+- Decision: below lg, opening a tab that frames an app (Chat, Tasks, Drive, Mail, Calendar) scrolls the page so that the frame starts under the pinned header's height; the frame then fills the screen down to the bottom bar, with the app's composer on screen. Scrolling the page back up still shows the full header.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the frame is sized to the screen under the pinned header, but a tab opened at the top of the page, so the bottom of the frame, Chat's composer included, sat under the fold until the person scrolled the page, which swiping inside the conversation does not do (#606).
+- Scope: the frontend.
