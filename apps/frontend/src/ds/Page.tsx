@@ -363,10 +363,16 @@ export function PinnedSpaceHeader({
     if (!narrow || !watched || typeof IntersectionObserver === 'undefined') {
       return
     }
-    // A batch can hold several changes of the header: the last one holds
-    const observer = new IntersectionObserver(entries => {
-      setAway(entries.at(-1)?.isIntersecting === false)
-    })
+    // Gone once under the pinned header's place, not only once off the
+    // screen. The extra pixel, as a header touching that place still
+    // intersects it. A batch can hold several changes of the header: the
+    // last one holds.
+    const observer = new IntersectionObserver(
+      entries => {
+        setAway(entries.at(-1)?.isIntersecting === false)
+      },
+      { rootMargin: `-${String(PINNED_HEADER_HEIGHT + 1)}px 0px 0px 0px` }
+    )
     observer.observe(watched)
     return () => {
       observer.disconnect()
@@ -398,7 +404,8 @@ export function PinnedSpaceHeader({
       <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>
         {label}
       </Typography>
-      <Box sx={{ flexShrink: 0 }}>{tab}</Box>
+      {/* The name and the tab share what the actions leave, cut short alike */}
+      <Box sx={{ display: 'flex', minWidth: 0 }}>{tab}</Box>
       <Box sx={{ display: 'flex', gap: 1, ml: 'auto', flexShrink: 0 }}>
         {actions}
       </Box>

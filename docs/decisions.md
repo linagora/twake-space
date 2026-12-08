@@ -94,3 +94,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: swanndesign25 (option 2 on #609).
 - Why: the header, the app's controls, its empty state and its create button show as soon as the tab opens, at the cost of less room for the app on every screen.
 - Scope: the frontend.
+
+## 2026-12-08, [UI] A phone pins the one line space header once the full one is under its place
+
+- Decision: on a phone, the one line space header (menu, avatar, space name, tab, actions) is pinned as soon as the full header has slid under its place at the top of the screen, on every tab whose page scrolls; a framed app keeps the full header in view instead (see "On phones a framed app fits under the space header"). When the row is too narrow, the space name and the tab name are both cut short with an ellipsis and the actions keep their place. Back to top stays beside Jump to latest above the composer.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: a long tab name like Projects and tasks pushed the actions off the screen (#607).
+- Scope: the frontend.
