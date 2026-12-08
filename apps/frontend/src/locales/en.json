@@ -95,7 +95,8 @@
     "notFound": "Page not found",
     "notFoundHint": "This link is broken or the page has moved.",
     "failed": "Something went wrong",
-    "failedHint": "This page could not be displayed."
+    "failedHint": "This page could not be displayed.",
+    "retry": "Try again"
   },
   "session": {
     "signingIn": "Signing you in…",

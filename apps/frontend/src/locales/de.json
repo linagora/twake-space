@@ -95,7 +95,8 @@
     "notFound": "Seite nicht gefunden",
     "notFoundHint": "Dieser Link ist ungültig oder die Seite wurde verschoben.",
     "failed": "Etwas ist schiefgelaufen",
-    "failedHint": "Diese Seite konnte nicht angezeigt werden."
+    "failedHint": "Diese Seite konnte nicht angezeigt werden.",
+    "retry": "Erneut versuchen"
   },
   "session": {
     "signingIn": "Sie werden angemeldet…",

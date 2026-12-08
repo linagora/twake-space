@@ -95,7 +95,8 @@
     "notFound": "Página no encontrada",
     "notFoundHint": "Este enlace no funciona o la página se ha movido.",
     "failed": "Algo salió mal",
-    "failedHint": "No se pudo mostrar esta página."
+    "failedHint": "No se pudo mostrar esta página.",
+    "retry": "Reintentar"
   },
   "session": {
     "signingIn": "Iniciando sesión…",

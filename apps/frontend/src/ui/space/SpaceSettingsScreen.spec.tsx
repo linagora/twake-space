@@ -213,6 +213,20 @@ describe('SpaceSettingsScreen', () => {
     expect(spaces.edit).not.toHaveBeenCalled()
   })
 
+  it('loads the space again on request after a failure', async () => {
+    const spaces = fakeSpaces()
+    vi.mocked(spaces.get).mockRejectedValueOnce(
+      Object.assign(new Error('slow down'), { status: 429 })
+    )
+    renderSettings(space, spaces)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Roadmap' })
+    ).toBeInTheDocument()
+  })
+
   it('shows why an edit was refused', async () => {
     const spaces = fakeSpaces()
     vi.mocked(spaces.edit).mockRejectedValue(

@@ -1,11 +1,5 @@
 import { Assistant, Icon, Plus } from '@linagora/twake-icons'
-import {
-  Alert,
-  Button,
-  Chip,
-  Typography,
-  useBreakpoints
-} from '@linagora/twake-mui'
+import { Button, Chip, Typography, useBreakpoints } from '@linagora/twake-mui'
 import { useId, useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router'
 
@@ -30,6 +24,7 @@ import { useFeedNews } from '@/ui/space/feedQueries'
 import { SpaceMenu } from '@/ui/space/SpaceMenu'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useSession } from '@/ui/session/SessionGate'
+import { LoadFailure } from '@/ui/shell/LoadFailure'
 import { useSpaceList } from '@/ui/spaces/queries'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
@@ -52,7 +47,7 @@ export function HomeScreen(): ReactElement {
         <LoadingRows count={4} label={t('spaces.loading')} />
       )}
       {spaces.isError && (
-        <Alert severity="error">{t('spaces.loadFailed')}</Alert>
+        <LoadFailure message={t('spaces.loadFailed')} query={spaces} />
       )}
       {spaces.data?.length === 0 && (
         <TileEmpty

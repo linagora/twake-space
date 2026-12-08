@@ -128,6 +128,20 @@ describe('ShelfScreen', () => {
     expectIconsHidden()
   })
 
+  it('loads the shelf again on request after a failure', async () => {
+    const spaces = fakeSpaces()
+    vi.mocked(spaces.shelved)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('slow down'), { status: 429 })
+      )
+      .mockResolvedValue([launch])
+    renderRoute('/archives', { spaces })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('Launch 2025')).toBeInTheDocument()
+  })
+
   it('says so when nothing is archived', async () => {
     renderShelf('/archives', [])
 
