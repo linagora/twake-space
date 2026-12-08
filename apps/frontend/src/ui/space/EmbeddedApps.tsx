@@ -295,11 +295,10 @@ export function EmbeddedApps(): ReactElement | null {
     committed.current = { frames, shown, here }
   })
 
-  // Below lg, where the page scrolls as a whole and a tab opens at its top,
-  // the frame fits the screen under the pinned header only: the app opens
-  // with the space's header scrolled away, its composer on screen, and so
-  // again when the page given to the tab is taken back and the header returns.
-  // After the shell's own scroll to the top, which renders before this.
+  // Below lg the frame fits the screen under the pinned header, but a tab
+  // opens at the top of the page: scroll the space's header away so the
+  // app's composer shows, and again when the page given to the tab is taken
+  // back. Must run after the shell's own scroll to the top.
   const narrow = useNarrowScreen()
   const stack = useRef<HTMLDivElement>(null)
   const shownTab = shown ? `${shown.spaceId}/${shown.app}` : null
