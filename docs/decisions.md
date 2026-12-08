@@ -52,3 +52,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the refresh cost one ldap-rest call and one write transaction on every read, and a slow ldap-rest delayed the home and every space opening; the manage menus can show a role up to a minute old since the writes check it again.
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [Tech] The token lookup decides whether to record the token's last use
+
+- Decision: the API token lookup also reads, by the database clock, whether `last_used_at` is over a minute old, and the authenticator sends the UPDATE only then; the UPDATE keeps the same guard for concurrent requests on other replicas, and no per-process cache is kept.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the UPDATE ran on every token request and changed a row in 0.27% of them, one write round trip per integration request (#627).
+- Scope: @twake-space/backend.
