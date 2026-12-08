@@ -9,8 +9,8 @@ import type { Logger } from 'pino'
 // The query string can carry search terms and the links people share.
 const pathOf = (request: FastifyRequest) => request.url.replace(/\?.*/s, '')
 
-// One access line per request: each pino line pays the logger's wildcard
-// redaction, so the request is logged once, when it completes (#630).
+// Each pino line pays the logger's wildcard redaction, so a request is logged
+// once, when it completes (#630).
 class AccessLogController extends LogController {
   override incomingRequest() {}
 
