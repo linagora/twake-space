@@ -20,7 +20,7 @@ import {
 import { badgeLabel, tabCount } from '@/application/badges'
 import { embeddedApp } from '@/application/embeddedApps'
 import { PREPARING_MS, spaceTabs } from '@/application/spaceTabs'
-import { NameAvatar } from '@/ds/AppFrame'
+import { NameAvatar, useNarrowScreen } from '@/ds/AppFrame'
 import { CountedLabel } from '@/ds/CountedLabel'
 import { IconButton } from '@/ds/IconButton'
 import { CloseFullscreenIcon, Home, OpenInFullIcon } from '@/ds/icons'
@@ -41,6 +41,7 @@ import { useAppUrls } from '@/ui/space/useAppUrls'
 import { FeedPanel } from '@/ui/space/FeedPanel'
 import { FeedSearch } from '@/ui/space/FeedSearch'
 import { useFillPage } from '@/ui/space/FillPage'
+import { useFramedScroll } from '@/ui/space/FramedScroll'
 import { SpaceActions } from '@/ui/space/SpaceActions'
 import { SpaceHome } from '@/ui/space/SpaceHome'
 import { TabSheet } from '@/ui/space/TabSheet'
@@ -76,6 +77,8 @@ export function SpaceScreen(): ReactElement {
   const fillPage = useFillPage()
   const { leave } = fillPage
   const assistant = useAssistant()
+  const narrow = useNarrowScreen()
+  const scrolls = useFramedScroll()
   const filled = fillPage.space === spaceId
   useLayoutEffect(() => leave, [spaceId, leave])
   useLayoutEffect(() => {
@@ -147,6 +150,9 @@ export function SpaceScreen(): ReactElement {
   const embedded = current.state === 'ready' ? embeddedApp(current.tab) : null
   const embeddedUrl = embedded ? appUrls[embedded.app] : null
   const framed = embedded !== null && embeddedUrl !== null
+  // On a phone the header folds to its pinned line while the app shown
+  // scrolled in its frame, as it does when the page itself scrolls
+  const folded = narrow && !filled && framed && scrolls.scrolled(embedded.app)
   const appsOff = space.data.chat
     ? space.data.mail
       ? null
@@ -161,6 +167,7 @@ export function SpaceScreen(): ReactElement {
     <Page
       fill={!framed}
       compact={filled}
+      folded={folded}
       head={<FeedSearch key={spaceId} space={space.data} />}
     >
       {filled ? (
@@ -193,6 +200,7 @@ export function SpaceScreen(): ReactElement {
         <>
           <PinnedSpaceHeader
             header={header}
+            folded={folded}
             label={space.data.name}
             avatar={
               <NameAvatar
@@ -211,7 +219,7 @@ export function SpaceScreen(): ReactElement {
             }
             actions={<SpaceActions space={space.data} />}
           />
-          <Box ref={header}>
+          <Box ref={header} hidden={folded}>
             <SpaceHeader
               avatar={
                 <NameAvatar

@@ -366,6 +366,56 @@ describe('SpaceScreen', () => {
     }
   })
 
+  it('on a phone, folds the header to its pinned line while a framed app has scrolled', async () => {
+    stubPhoneScreen()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(
+          private readonly report: (
+            entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]
+          ) => void
+        ) {}
+        observe() {
+          this.report([{ isIntersecting: true }])
+        }
+        disconnect = vi.fn()
+      }
+    )
+    try {
+      renderAt('/spaces/a1/tasks')
+      const header = await screen.findByRole('heading', {
+        level: 1,
+        name: 'Roadmap'
+      })
+      const scroll = (scrolled: boolean) => {
+        const element = screen.getByTitle('Projects and tasks')
+        if (!(element instanceof HTMLIFrameElement)) throw new Error('no frame')
+        act(() => {
+          window.dispatchEvent(
+            new MessageEvent('message', {
+              data: { type: 'twake-embed:scroll', scrolled },
+              origin: 'https://tasks.test',
+              source: element.contentWindow
+            })
+          )
+        })
+      }
+      expect(screen.queryByRole('region', { name: 'Roadmap' })).toBe(null)
+
+      scroll(true)
+      expect(screen.getByRole('region', { name: 'Roadmap' })).toBeVisible()
+      expect(header).not.toBeVisible()
+      expect(screen.queryByRole('combobox', { name: 'Search' })).toBe(null)
+
+      scroll(false)
+      expect(screen.queryByRole('region', { name: 'Roadmap' })).toBe(null)
+      expect(header).toBeVisible()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('shows that the tabs scroll when they overflow, on a touch screen too', async () => {
     vi.stubGlobal(
       'IntersectionObserver',

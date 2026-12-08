@@ -112,6 +112,7 @@ export function EmbeddedAppFrame({
   onBadges,
   onMetadata,
   onFloat,
+  onScroll,
   onOpen
 }: {
   // Names the frame `twake-embed-<app>`, and its overlay `<that>:overlay`
@@ -135,6 +136,8 @@ export function EmbeddedAppFrame({
   onBadges: (badges: readonly Badge[] | null) => void
   onMetadata: (metadata: readonly Metadata[]) => void
   onFloat?: (floats: boolean) => void
+  // Whether the app's content left its top; false again with a new document
+  onScroll?: (scrolled: boolean) => void
   // A click on one of its system notifications: show the app
   // with the resource it is about, when the app said it
   onOpen?: (resourceId: string | null) => void
@@ -151,16 +154,19 @@ export function EmbeddedAppFrame({
   const reportMetadata = useRef(onMetadata)
   const countsInMetadata = useRef(false)
   const open = useRef(onOpen)
+  const reportScroll = useRef(onScroll)
   useEffect(() => {
     report.current = onPath
     reportBadges.current = onBadges
     reportMetadata.current = onMetadata
     open.current = onOpen
+    reportScroll.current = onScroll
   })
-  // A frame replaced or removed takes its counts with it
+  // A frame replaced or removed takes its counts and its scroll with it
   useEffect(
     () => () => {
       reportBadges.current(null)
+      reportScroll.current?.(false)
     },
     []
   )
@@ -246,6 +252,10 @@ export function EmbeddedAppFrame({
           setAsksPage(message.fill)
           return
         }
+        if (message?.type === 'twake-embed:scroll') {
+          reportScroll.current?.(message.scrolled)
+          return
+        }
         if (message?.type === 'twake-embed:badges') {
           if (!countsInMetadata.current) reportBadges.current(message.badges)
           return
@@ -319,6 +329,7 @@ export function EmbeddedAppFrame({
           // floats no more
           setRegion(null)
           setAsksPage(false)
+          reportScroll.current?.(false)
           // The new document reports its counts again, on its greeting
           countsInMetadata.current = false
           reportBadges.current(null)
