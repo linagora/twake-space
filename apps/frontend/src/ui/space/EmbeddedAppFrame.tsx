@@ -73,8 +73,8 @@ async function signInOnce(
 }
 
 // The frame of an app, and what every embedded app gets from TwakeSpace:
-// - its path reported to the host (`twake-embed:path`, or the legacy
-//   `twake-tasks:path` and cozy-external-bridge's `updateHistory`),
+// - its path reported to the host (`twake-embed:path`, or
+//   cozy-external-bridge's `updateHistory`),
 // - a new sign in when its session expired (`twake-embed:login-required`,
 //   or the bridge's `notifyLoginRequired`),
 // - a greeting on each of its loads and whenever the app says it listens

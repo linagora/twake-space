@@ -110,9 +110,9 @@ export function spaceOfResource(
 
 // What a frame tells TwakeSpace about its URL. In the embed dialect the app
 // reports a path below its route and says whether it replaced its URL. The
-// legacy dialect (Tasks' `twake-tasks:path`, cozy-external-bridge's
-// `updateHistory`) reports the whole frame path and never adds entries on
-// TwakeSpace's side: such a frame is replaced, not told to `load`.
+// legacy dialect (cozy-external-bridge's `updateHistory`) reports the whole
+// frame path and never adds entries on TwakeSpace's side: such a frame is
+// replaced, not told to `load`.
 export interface EmbedPath {
   dialect: 'embed' | 'legacy'
   resourceId: string | null
@@ -120,28 +120,15 @@ export interface EmbedPath {
   replace: boolean
 }
 
-function isRecord(data: unknown): data is Record<string, unknown> {
-  return typeof data === 'object' && data !== null
-}
-
 export function parseEmbedPath(
   data: unknown,
   embedPath: string
 ): EmbedPath | null {
   const message = parseAppMessage(data)
-  if (message?.type === 'twake-embed:path') {
-    const { resourceId, path, replace } = message
-    if (!staysBelow(embedPath, path)) return null
-    return { dialect: 'embed', resourceId, path, replace }
-  }
-  if (
-    isRecord(data) &&
-    data.type === 'twake-tasks:path' &&
-    typeof data.path === 'string'
-  ) {
-    return legacyEmbedPath(data.path, embedPath)
-  }
-  return null
+  if (message?.type !== 'twake-embed:path') return null
+  const { resourceId, path, replace } = message
+  if (!staysBelow(embedPath, path)) return null
+  return { dialect: 'embed', resourceId, path, replace }
 }
 
 export function legacyEmbedPath(

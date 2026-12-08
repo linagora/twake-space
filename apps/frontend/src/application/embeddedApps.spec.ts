@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EMBEDDED_APPS,
   embedUrl,
+  legacyEmbedPath,
   parseEmbedPath,
   pathBelow,
   reconcile,
@@ -74,7 +75,7 @@ describe('parseEmbedPath', () => {
     ).toBeNull()
   })
 
-  it('refuses a path that leaves the route, in both dialects', () => {
+  it('refuses a path that leaves the route', () => {
     expect(
       parseEmbedPath(
         {
@@ -86,37 +87,39 @@ describe('parseEmbedPath', () => {
         '/embed/projects/p1'
       )
     ).toBeNull()
-    expect(
-      parseEmbedPath(
-        { type: 'twake-tasks:path', path: '/embed/projects/p1/../../settings' },
-        '/embed/projects/p1'
-      )
-    ).toBeNull()
   })
 
-  it("reads Tasks' legacy message as a replace", () => {
+  it('ignores anything else', () => {
+    expect(parseEmbedPath(null, '/e')).toBeNull()
+    expect(parseEmbedPath({ type: 'other' }, '/e')).toBeNull()
     expect(
       parseEmbedPath(
         { type: 'twake-tasks:path', path: '/embed/projects/p1/b' },
         '/embed/projects/p1'
       )
+    ).toBeNull()
+  })
+})
+
+describe('legacyEmbedPath', () => {
+  it('reads a frame path below the route as a replace', () => {
+    expect(
+      legacyEmbedPath('/embed/projects/p1/b', '/embed/projects/p1')
     ).toEqual({
       dialect: 'legacy',
       resourceId: null,
       path: '/b',
       replace: true
     })
-    expect(
-      parseEmbedPath(
-        { type: 'twake-tasks:path', path: '/embed/projects/p12' },
-        '/embed/projects/p1'
-      )
-    ).toBeNull()
   })
 
-  it('ignores anything else', () => {
-    expect(parseEmbedPath(null, '/e')).toBeNull()
-    expect(parseEmbedPath({ type: 'other' }, '/e')).toBeNull()
+  it('refuses a frame path outside the route', () => {
+    expect(
+      legacyEmbedPath('/embed/projects/p1/../../settings', '/embed/projects/p1')
+    ).toBeNull()
+    expect(
+      legacyEmbedPath('/embed/projects/p12', '/embed/projects/p1')
+    ).toBeNull()
   })
 })
 

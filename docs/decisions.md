@@ -109,6 +109,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the tabs should behave alike when scrolled, and a framed app scrolls inside its frame, where the page cannot see it.
 - Scope: the frontend; @linagora/twake-embed.
 
+## 2026-12-08, [Tech] The frontend no longer reads `twake-tasks:path`
+
+- Decision: the frontend reads a frame's path from `twake-embed:path`, or from cozy-external-bridge's `updateHistory`; Tasks' older `twake-tasks:path` message is ignored.
+- Decided by: Khaled FERJANI (#660).
+- Why: Tasks sends `twake-embed:path` since its frontend 0.2.9 ([linagora/twake-tasks@8a9c1f65](https://github.com/linagora/twake-tasks/commit/8a9c1f65)), and the deployments run 0.2.27 or later.
+- Scope: the frontend.
+
 ## 2026-12-09, [Architecture] An event dated ahead of the clock is rejected
 
 - Decision: the backend rejects an event whose time is more than one minute ahead of its own clock, and sends it to the dead letter queue. A platform event is handled only when it arrives from the exchange it is published on; from any other exchange it is acknowledged and dropped with a warning.
