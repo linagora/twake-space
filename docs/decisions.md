@@ -17,3 +17,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Crash-- (CTO), comment on [linagora/twake-contacts-frontend#688](https://github.com/linagora/twake-contacts-frontend/pull/688), 2026-11-24
 - Why: the workspaces of an app ship together as one product, so its decisions belong in one log.
 - Scope: the whole repository.
+
+## 2026-12-08, [UX] Chat's call stays in the Chat tab of its own room
+
+- Decision: during a call, Chat's frame stays in its panel when the Chat tab shows the call's room, beside the conversation; on any other tab, page or space, the call floats in its window.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: floating the only Chat frame left the Chat tab blank; on another space's Chat tab, the panel would show a room the address does not name.
+- Scope: the frontend.

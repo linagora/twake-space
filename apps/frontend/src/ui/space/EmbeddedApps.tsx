@@ -383,6 +383,10 @@ export function EmbeddedApps(): ReactElement | null {
               overlayPath={EMBEDDED_APPS[app].overlayPath}
               allow={EMBEDDED_APPS[app].allow}
               canFillPage={EMBEDDED_APPS[app].canFillPage}
+              // A call kept on another space's room still floats
+              shown={
+                shown?.app === app && frame.resourceId === shown.resourceId
+              }
               frameRef={elements[app]}
               onFloat={floats => {
                 setFloating(current =>
