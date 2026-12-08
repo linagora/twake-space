@@ -192,14 +192,18 @@ describe('apiTokenAuthenticator', () => {
 
   it('sends no write for a token used within the minute', async () => {
     await aToken('tws_recent', { lastUsedAt: new Date(Date.now() - 30_000) })
-    const update = vi.spyOn(testDb.db, 'update')
+    const check = apiTokenAuthenticator(testDb.db, member)
+    const query = vi.spyOn(testDb.sql, 'unsafe')
     onTestFinished(() => {
-      update.mockRestore()
+      query.mockRestore()
     })
 
-    await authenticate('tws_recent')
+    expect(await check('tws_recent')).not.toBeNull()
 
-    expect(update).not.toHaveBeenCalled()
+    expect(query).toHaveBeenCalled()
+    expect(
+      query.mock.calls.filter(([text]) => /^\s*update/i.test(text))
+    ).toEqual([])
   })
 
   it.each([
