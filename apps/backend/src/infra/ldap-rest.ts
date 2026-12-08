@@ -249,7 +249,8 @@ export function createLdapRestClient(config: Config): LdapRestClient {
     },
     // Calls run inside event transactions: a slow directory must not hold them.
     timeout: 5000,
-    logger: { type: 'hidden' }
+    // Hidden lines still capture the caller's stack; only minLevel skips that.
+    logger: { type: 'hidden', minLevel: 'FATAL' }
   })
 }
 

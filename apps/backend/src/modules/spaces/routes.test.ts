@@ -324,7 +324,7 @@ describe('archived spaces and the Bin', () => {
       { id: SALES, manages: true }
     ])
     await testDb.db.delete(organizationMembers)
-    expect((await request(`/spaces/${SALES}`)).json()).toMatchObject({
+    expect((await setUp()(`/spaces/${SALES}`)).json()).toMatchObject({
       role: 'viewer',
       manages: true
     })
