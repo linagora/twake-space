@@ -217,4 +217,21 @@ describe('apiTokenAuthenticator', () => {
 
     expect(await authenticate('tws_alice')).not.toBeNull()
   })
+
+  it('builds the SQL of its lookup and last use once', async () => {
+    await aToken('tws_alice', { allSpaces: true })
+    const check = apiTokenAuthenticator(testDb.db, member)
+    const select = vi.spyOn(testDb.db, 'select')
+    const update = vi.spyOn(testDb.db, 'update')
+    onTestFinished(() => {
+      select.mockRestore()
+      update.mockRestore()
+    })
+
+    await check('tws_alice')
+    await check('tws_alice')
+
+    expect(select).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+  })
 })

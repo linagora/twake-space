@@ -1,4 +1,4 @@
-import { eq, inArray, lt } from 'drizzle-orm'
+import { eq, inArray, lt, sql } from 'drizzle-orm'
 import type { Logger } from 'pino'
 import type { Db } from '../../infra/db.ts'
 import { tellRevoked } from '../live/notify.ts'
@@ -10,13 +10,16 @@ export interface AuthStore {
 }
 
 export function postgresAuthStore(db: Db): AuthStore {
+  // Every request with a session runs it: drizzle builds its SQL once.
+  const revoked = db
+    .select({ sid: oidcRevokedSessions.sid })
+    .from(oidcRevokedSessions)
+    .where(eq(oidcRevokedSessions.sid, sql.placeholder('sid')))
+    .limit(1)
+    .prepare('oidc_session_revoked')
   return {
     async isRevoked(sessionId) {
-      const rows = await db
-        .select({ sid: oidcRevokedSessions.sid })
-        .from(oidcRevokedSessions)
-        .where(eq(oidcRevokedSessions.sid, sessionId))
-        .limit(1)
+      const rows = await revoked.execute({ sid: sessionId })
       return rows.length > 0
     },
 

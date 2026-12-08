@@ -1,13 +1,22 @@
 import { eq } from 'drizzle-orm'
 import { pino } from 'pino'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi
+} from 'vitest'
 import { createServer } from '../../infra/http.ts'
 import { createTestDb, type TestDb } from '../../infra/testing.ts'
 import { aTokenCaller, anIdentity, fakeAuth } from '../auth/testing.ts'
 import { homeservers, organizations } from '../organizations/schema.ts'
 import type { TokenCaller } from '../tokens/authenticator.ts'
 import { spaceApp, type SpaceApp } from './resources.ts'
-import { registerSpaceRoutes } from './routes.ts'
+import { reachableSpaces, registerSpaceRoutes } from './routes.ts'
 import {
   organizationMembers,
   spaceBanners,
@@ -738,4 +747,26 @@ it('asks for a bearer token', async () => {
   const response = await app.inject({ method: 'GET', url: '/spaces' })
 
   expect(response.statusCode).toBe(401)
+})
+
+describe('reachableSpaces', () => {
+  it('builds the SQL of a person reaching one space once', async () => {
+    const caller = {
+      ...anIdentity(),
+      kind: 'session' as const,
+      organizationId: 'org-1'
+    }
+    await reachableSpaces(testDb.db, caller, DESIGN)
+    const select = vi.spyOn(testDb.db, 'select')
+    onTestFinished(() => {
+      select.mockRestore()
+    })
+
+    const [design] = await reachableSpaces(testDb.db, caller, DESIGN)
+    const [sales] = await reachableSpaces(testDb.db, caller, SALES)
+
+    expect(select).not.toHaveBeenCalled()
+    expect(design).toMatchObject({ id: DESIGN, name: 'Design', role: 'admin' })
+    expect(sales).toBeUndefined()
+  })
 })

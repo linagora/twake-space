@@ -66,3 +66,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the search read every card's event JSON and every post of the space, 29.5% of the database time in the load run, and grows with the year of feed the retention keeps (#628). An expression index needs no column to keep in step and no table rewrite at the migration; it only holds writes to the two tables while it builds.
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [Tech] The statements every request runs are prepared once
+
+- Decision: the API token lookup and its last use, the revoked session check and a member's read of one space are drizzle prepared statements with placeholders, built once per database; a token restricted to some spaces and the space lists keep the query builder.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: drizzle rebuilt their SQL on every call, 13.9% of the busy event loop and about 40% of the allocations under load (#629); a token's space list changes the SQL text, so it cannot share one statement.
+- Scope: @twake-space/backend.
