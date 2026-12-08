@@ -34,6 +34,10 @@ import {
 
 const SCREEN_HEIGHT = 'calc(100dvh - var(--topBarHeight))'
 
+// Marks content that takes the room left on the screen, like a framed app:
+// below lg it holds the page to the screen instead of letting it scroll.
+export const FITS_SCREEN = 'data-fits-screen'
+
 // Layout hands `sx` to a plain div, so it is styled here instead. The page
 // behind the panels is the mockups' soft gradient, lit from each corner.
 const Frame = styled(Layout, {
@@ -50,7 +54,8 @@ const Frame = styled(Layout, {
   [theme.breakpoints.down('lg')]: {
     height: 'auto',
     minHeight: SCREEN_HEIGHT,
-    flexDirection: 'column'
+    flexDirection: 'column',
+    [`&:has([${FITS_SCREEN}])`]: { height: SCREEN_HEIGHT }
   }
 }))
 
@@ -244,7 +249,8 @@ const TopBar = styled('div')(({ theme }) => ({
 // `alone` gives the whole page to the content, its aside kept: no top bar,
 // no sidebar, no margin. The content keeps its place in the tree, so the
 // frames it holds are not loaded again. Below lg the sidebar is the `menu`
-// drawer that `MenuButton` opens, and the page scrolls as a whole.
+// drawer that `MenuButton` opens, and the page scrolls as a whole, unless it
+// holds content marked `FITS_SCREEN`.
 export function AppFrame({
   topBar,
   sidebar,

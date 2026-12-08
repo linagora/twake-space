@@ -6,7 +6,7 @@ import { mediaStyle } from '@/testing/phoneScreen'
 import { renderWithProviders } from '@/testing/renderWithProviders'
 
 describe('KeptAliveStack', () => {
-  it('on a phone, takes the screen between the pinned header and the bottom bar', async () => {
+  it('on a phone, takes the room left under the header, not a screen of its own', async () => {
     renderWithProviders(
       <KeptAliveStack active role="tabpanel" aria-label="Chat">
         <iframe title="Chat" />
@@ -14,9 +14,7 @@ describe('KeptAliveStack', () => {
     )
 
     const stack = await screen.findByRole('tabpanel', { name: 'Chat' })
-    expect(mediaStyle(stack, 'height', 'max-width')).toBe(
-      'calc(100dvh - var(--sidebarHeight, 0px) - 56px)'
-    )
+    expect(mediaStyle(stack, 'height', 'max-width')).toBe('')
   })
 
   it('keeps no height of its own while hidden', async () => {

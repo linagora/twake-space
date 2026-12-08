@@ -1,7 +1,7 @@
 import { Box } from '@linagora/twake-mui'
 import type { HTMLAttributes, ReactElement, ReactNode } from 'react'
 
-import { PINNED_HEADER_HEIGHT } from '@/ds/Page'
+import { FITS_SCREEN } from '@/ds/AppFrame'
 
 // Holds what must survive while hidden (an app's frame): hidden, it keeps its
 // size and its state, out of the layout and out of reach (`inert`). Not
@@ -46,10 +46,10 @@ export function KeptAlive({
 
 // The place of the frames, under the shell's content: in the flow, edge to
 // edge (an app keeps its own margins), while a framed tab shows; hidden over
-// the content otherwise, so the frames keep a real size. Below lg, where the
-// page scrolls as a whole, it is the screen's height between the space's
-// pinned header and the bottom bar: the full header above scrolls away and
-// leaves the rest of the screen to the app.
+// the content otherwise, so the frames keep a real size. Shown below lg, it
+// holds the page to the screen (see `AppFrame`) and takes the room left under
+// the space's header, so the header, the app and its empty state all show
+// without a scroll.
 export function KeptAliveStack({
   active,
   reachable = false,
@@ -70,15 +70,10 @@ export function KeptAliveStack({
       className="u-flex u-flex-column u-flex-auto"
       aria-hidden={hidden ? true : undefined}
       inert={hidden}
+      {...(active && { [FITS_SCREEN]: true })}
       sx={
         active
-          ? theme => ({
-              position: 'relative',
-              minHeight: 0,
-              [theme.breakpoints.down('lg')]: {
-                height: `calc(100dvh - var(--sidebarHeight, 0px) - ${String(PINNED_HEADER_HEIGHT)}px)`
-              }
-            })
+          ? { position: 'relative', minHeight: 0 }
           : {
               position: 'absolute',
               inset: 0,

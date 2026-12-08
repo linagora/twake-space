@@ -87,3 +87,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: a load test could not tell a wait on ldap-rest from CPU work, nor date the event loop stall it measured (#631); `prom-client` is deprecated in favour of `@prometheus-io/client`, its successor under the Prometheus organization.
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [UX] On phones a framed app fits under the space header
+
+- Decision: below lg, while a framed app (Calendar, Drive, Mail, Chat, Tasks) shows, the page holds to the screen and the frame takes the room left under the space header; the page no longer scrolls there. The feed and the other tabs still scroll the page as a whole.
+- Decided by: swanndesign25 (option 2 on #609).
+- Why: the header, the app's controls, its empty state and its create button show as soon as the tab opens, at the cost of less room for the app on every screen.
+- Scope: the frontend.
