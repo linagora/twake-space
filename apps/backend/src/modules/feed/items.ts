@@ -274,7 +274,8 @@ export async function listItems(
             .where(
               and(
                 eq(activityEvents.id, feedCards.latestEventId),
-                // A card's latest event is in its space, as the index needs.
+                // Always true for a card's latest event; it lets the planner
+                // pick the search index, which skips events with no space.
                 eq(activityEvents.spaceId, spaceId),
                 ilike(eventSearchText(activityEvents.content), pattern)
               )
@@ -311,7 +312,10 @@ export async function listItems(
         active(feedPosts.time),
         pattern === undefined
           ? undefined
-          : ilike(postSearchText(feedPosts.body, feedPosts.pollOptions), pattern)
+          : ilike(
+              postSearchText(feedPosts.body, feedPosts.pollOptions),
+              pattern
+            )
       )
     )
   const page = await (
