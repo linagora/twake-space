@@ -73,3 +73,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: drizzle rebuilt their SQL on every call, 13.9% of the busy event loop and about 40% of the allocations under load (#629); a token's space list changes the SQL text, so it cannot share one statement.
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [Tech] The backend logs one access line per request
+
+- Decision: the backend logs a request once, when it completes, with its method, path, status and response time; Fastify's "incoming request" line is gone.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: every pino line runs the telemetry logger's wildcard redaction, which held 12.5% of the backend's allocations under load (#630); the cost is that a request that hangs leaves no line until it ends.
+- Scope: @twake-space/backend.
