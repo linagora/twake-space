@@ -5,8 +5,6 @@ import {
 } from '@prometheus-io/client'
 import type { HttpServer } from './http.ts'
 
-export type Metrics = ReturnType<typeof createMetrics>
-
 export function createMetrics() {
   const registry = new Registry()
   collectDefaultMetrics({ register: registry })
