@@ -630,6 +630,10 @@ describe('EmbeddedApps', () => {
       CHAT
     )
     expect(screen.getByLabelText('path').textContent).toBe('/spaces/b2/chat')
+    expect(getComputedStyle(chat).position).toBe('fixed')
+    expect(
+      screen.getByRole('region', { name: 'Video meeting' })
+    ).toBeInTheDocument()
 
     fillPage(false)
     await waitFor(() => {
