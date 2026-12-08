@@ -40,6 +40,7 @@ import { useBadgeActions } from '@/ui/space/Badges'
 import { mintSessionCode, withSessionCode } from '@/ui/space/sessionCode'
 import { EmbeddedAppFrame } from '@/ui/space/EmbeddedAppFrame'
 import { useFillPage } from '@/ui/space/FillPage'
+import { useFramedScroll } from '@/ui/space/FramedScroll'
 import { useAppUrls } from '@/ui/space/useAppUrls'
 import { SPACES, useSpace } from '@/ui/spaces/queries'
 
@@ -89,6 +90,7 @@ export function EmbeddedApps(): ReactElement | null {
   }
   const badges = useBadgeActions()
   const filled = useFillPage().space !== null
+  const scrolls = useFramedScroll()
   const { isMobile } = useBreakpoints()
   const tabless = filled || isMobile
   const match = matchPath(SPACE_ROUTE, location.pathname)
@@ -388,6 +390,10 @@ export function EmbeddedApps(): ReactElement | null {
                 shown?.app === app && frame.resourceId === shown.resourceId
               }
               frameRef={elements[app]}
+              onScroll={scrolled => {
+                const frame = committed.current.frames[app]
+                if (frame) scrolls.report(app, frame.spaceId, scrolled)
+              }}
               onFloat={floats => {
                 setFloating(current =>
                   floats ? app : current === app ? null : current

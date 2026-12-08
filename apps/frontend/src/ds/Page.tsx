@@ -26,15 +26,18 @@ import { MenuButton, useNarrowScreen } from '@/ds/AppFrame'
 // on a page given to the content. From lg the page scrolls itself, or content
 // overflowing a page shrunk to the screen would cover its bottom edge.
 // `head` shares the first row with the menu button of narrow screens; a
-// compact page has neither.
+// compact page has neither. A `folded` page leaves that row to the pinned
+// header, which holds the menu button, and starts under it.
 export function Page({
   fill = true,
   compact = false,
+  folded = false,
   head,
   children
 }: {
   fill?: boolean
   compact?: boolean
+  folded?: boolean
   head?: ReactNode
   children: ReactNode
 }): ReactElement {
@@ -50,11 +53,11 @@ export function Page({
         // header and composer that stick to the screen
         overflow: { xs: 'clip visible', lg: 'hidden auto' },
         px: compact ? 1 : { xs: 2, lg: 3 },
-        pt: compact ? 1 : 2,
+        pt: compact ? 1 : folded ? `${String(PINNED_HEADER_HEIGHT)}px` : 2,
         pb: fill ? (compact ? 1 : 2) : 0
       }}
     >
-      {!compact && (
+      {!compact && !folded && (
         <Box
           sx={{
             display: 'flex',
@@ -342,15 +345,18 @@ export function SpaceHeader({
 export const PINNED_HEADER_HEIGHT = 56
 
 // Below lg, where the page scrolls as a whole: the space's header on one line,
-// held at the top of the screen once `header` has gone up out of it.
+// held at the top of the screen once `header` has gone up out of it, or while
+// the page is `folded` (a framed app scrolled in its frame).
 export function PinnedSpaceHeader({
   header,
+  folded = false,
   label,
   avatar,
   tab,
   actions
 }: {
   header: RefObject<HTMLElement | null>
+  folded?: boolean
   label: string
   avatar: ReactNode
   tab: ReactNode
@@ -358,9 +364,16 @@ export function PinnedSpaceHeader({
 }): ReactElement | null {
   const narrow = useNarrowScreen()
   const [away, setAway] = useState(false)
+  // A folded header is hidden, not gone up: it shows again in its place
+  if (folded && away) setAway(false)
   useEffect(() => {
     const watched = header.current
-    if (!narrow || !watched || typeof IntersectionObserver === 'undefined') {
+    if (
+      folded ||
+      !narrow ||
+      !watched ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
       return
     }
     // Gone once under the pinned header's place, not only once off the
@@ -377,8 +390,8 @@ export function PinnedSpaceHeader({
     return () => {
       observer.disconnect()
     }
-  }, [narrow, header])
-  if (!narrow || !away) return null
+  }, [folded, narrow, header])
+  if (!narrow || !(away || folded)) return null
   return (
     <Box
       component="section"

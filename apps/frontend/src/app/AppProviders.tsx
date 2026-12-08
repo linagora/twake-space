@@ -9,6 +9,7 @@ import type { SupportedLanguage } from '@/ui/i18n/languages'
 import { ServicesContext, type Services } from '@/ui/services/Services'
 import { BadgesProvider } from '@/ui/space/Badges'
 import { FillPageProvider } from '@/ui/space/FillPage'
+import { FramedScrollProvider } from '@/ui/space/FramedScroll'
 
 export interface AppProvidersProps {
   lang: SupportedLanguage
@@ -30,7 +31,9 @@ export function AppProviders({
           <ServicesContext value={services}>
             <PickersProvider lang={lang}>
               <BadgesProvider>
-                <FillPageProvider>{children}</FillPageProvider>
+                <FillPageProvider>
+                  <FramedScrollProvider>{children}</FramedScrollProvider>
+                </FillPageProvider>
               </BadgesProvider>
             </PickersProvider>
           </ServicesContext>
