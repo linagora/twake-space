@@ -1,3 +1,4 @@
+import { Registry } from '@prometheus-io/client'
 import { pino } from 'pino'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { parkedEvents } from '../../events/schema.ts'
@@ -31,7 +32,8 @@ it('counts messages by outcome and the parked events', async () => {
   const app = createMetricsServer({
     logger: pino({ level: 'silent' }),
     db: testDb.db,
-    consumer: stats
+    consumer: stats,
+    registry: new Registry()
   })
 
   const response = await app.inject({ method: 'GET', url: '/metrics' })
@@ -46,6 +48,7 @@ it('counts messages by outcome and the parked events', async () => {
       '# TYPE twake_space_events_total counter',
       'twake_space_events_total{outcome="processed"} 2',
       'twake_space_events_total{outcome="failed"} 1',
+      '',
       '# HELP twake_space_parked_events Events waiting for a space or member.',
       '# TYPE twake_space_parked_events gauge',
       'twake_space_parked_events 1',

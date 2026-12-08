@@ -23,6 +23,7 @@ import {
   ldapRestDirectory,
   ldapRestSpaces
 } from './infra/ldap-rest.ts'
+import { createMetrics } from './infra/metrics.ts'
 import { connectRedis } from './infra/redis.ts'
 import {
   fixedWindows,
@@ -89,8 +90,9 @@ if (config.homeserver) {
   homeserverId = await configureHomeserver(db, config.homeserver)
 }
 
+const metrics = createMetrics()
 const ldapRest = createLdapRestClient(config)
-const directory = ldapRestDirectory(ldapRest)
+const directory = metrics.timeLdapRest('directory', ldapRestDirectory(ldapRest))
 const routes: Routes = {
   activity: {
     get: type =>
@@ -125,6 +127,7 @@ const server = createServer({
   isReady: async () => accepting && (await sql`select 1`).length === 1,
   isAlive: () => isAlive()
 })
+metrics.timeRequests(server)
 const authorize = await setUpAuth(server, {
   db,
   oidc: {
@@ -146,7 +149,7 @@ registerSpaceRoutes(server, {
   workplaces: cachedWorkplaces(directory),
   organizationDirectory: directory
 })
-const spaceDirectory = ldapRestSpaces(ldapRest)
+const spaceDirectory = metrics.timeLdapRest('spaces', ldapRestSpaces(ldapRest))
 registerSpaceWriteRoutes(server, {
   db,
   authorize,
@@ -180,8 +183,16 @@ registerSettingsRoutes(server, { db, authorize })
 const streams = createStreams()
 registerLiveRoutes(server, { authorize, streams })
 await server.listen({ host: config.HTTP_HOST, port: config.HTTP_PORT })
-const metrics = createMetricsServer({ logger, db, consumer: consumerStatus })
-await metrics.listen({ host: config.HTTP_HOST, port: config.METRICS_PORT })
+const metricsServer = createMetricsServer({
+  logger,
+  db,
+  consumer: consumerStatus,
+  registry: metrics.registry
+})
+await metricsServer.listen({
+  host: config.HTTP_HOST,
+  port: config.METRICS_PORT
+})
 
 const handlerDeps = {
   dedupe: postgresDeduplicator(db, 'twake-space'),
@@ -285,7 +296,7 @@ lifecycle.started(async () => {
     ])
     await delay(DRAIN_MS)
     await server.close()
-    await metrics.close()
+    await metricsServer.close()
     redis?.destroy()
     await sql.end({ timeout: 5 })
   } finally {

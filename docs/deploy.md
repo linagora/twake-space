@@ -221,9 +221,11 @@ Neither checks Redis. Health requests are not logged. The metrics port answers `
 
 ### Metrics
 
-`GET /metrics` on `METRICS_PORT` returns Prometheus text format, described in [api.md](api.md). Worth alerting on:
+`GET /metrics` on `METRICS_PORT` (9464 by default, not the API port) returns Prometheus text format, described in [api.md](api.md). Worth alerting on:
 
 - `twake_space_parked_events` growing: events wait for a space or member the platform never announced.
+
+Worth reading under load: `http_server_request_duration_seconds` per route next to `ldap_rest_request_duration_seconds` per call tells a wait on ldap-rest from work in the process, and `nodejs_eventloop_lag_*` with `nodejs_gc_duration_seconds` dates a stall of the event loop.
 
 ### Logs and Sentry
 

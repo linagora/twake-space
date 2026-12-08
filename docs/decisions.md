@@ -80,3 +80,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: every pino line runs the telemetry logger's wildcard redaction, which held 12.5% of the backend's allocations under load (#630); the cost is that a request that hangs leaves no line until it ends.
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [Tech] The backend's metrics come from @prometheus-io/client
+
+- Decision: the metrics server serves one `@prometheus-io/client` registry, with the Node.js default metrics (event loop lag, GC pauses, heap, handles), a histogram of API requests by route pattern, method and status, and a histogram of ldap-rest calls by method; the two twake-space series stay, read from the same registry.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: a load test could not tell a wait on ldap-rest from CPU work, nor date the event loop stall it measured (#631); `prom-client` is deprecated in favour of `@prometheus-io/client`, its successor under the Prometheus organization.
+- Scope: @twake-space/backend.
