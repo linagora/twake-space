@@ -50,11 +50,6 @@ export async function liveOrganizationRole(
 
 const READ_REFRESH_TTL_MS = 60_000
 
-export type RefreshForReads = (
-  caller: { organizationId: string; userId: string | null },
-  onError: (error: unknown) => void
-) => Promise<void>
-
 // The menus of a read can do without a fresh role, so a read refreshes the
 // copy at most once a minute per person. Only the first read of a person, or
 // the first after two idle minutes, waits for ldap-rest, as an account created
@@ -63,14 +58,17 @@ export function refreshForReads(
   db: Db,
   directory: Pick<Directory, 'organizationRole'>,
   now: () => number = Date.now
-): RefreshForReads {
+) {
   // Promises, so concurrent reads of one person share one ldap-rest call.
   const refreshed = new Map<
     string,
     { done: Promise<void>; until: number; first: boolean }
   >()
   let nextSweep = 0
-  return (caller, onError) => {
+  return (
+    caller: { organizationId: string; userId: string | null },
+    onError: (error: unknown) => void
+  ): Promise<void> => {
     if (caller.userId === null) return Promise.resolve()
     const at = now()
     if (at >= nextSweep) {
