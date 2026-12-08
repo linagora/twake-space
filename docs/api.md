@@ -700,13 +700,17 @@ Metrics server only. Prometheus text format, no authentication.
 # HELP twake_space_events_total Messages handled, by outcome.
 # TYPE twake_space_events_total counter
 twake_space_events_total{outcome="processed"} 0
+
 # HELP twake_space_parked_events Events waiting for a space or member.
 # TYPE twake_space_parked_events gauge
 twake_space_parked_events 0
 ```
 
 - `twake_space_events_total`: one series per outcome seen since the process started (`processed`, `duplicate`, `unrouted`, `malformed`, `rejected`, `parked`, `failed`), as listed in [events.md](events.md). Counts deliveries from RabbitMQ, so a message retried in the process counts once per attempt. Parked events retried are not counted.
-- `twake_space_parked_events`: rows in `parked_events`, for every replica.
+- `twake_space_parked_events`: rows in `parked_events`, for every replica. When the count fails, the last value stays.
+- `http_server_request_duration_seconds{route, method, status}`: histogram of API server requests, from the request to the end of the response. `route` is the route's pattern (`/spaces/:spaceId`), `unmatched` for a path no route serves. A request the client drops before the response ends is not counted. A live stream counts once, when the server ends it (session expiry or shutdown); a stream the client closes is not counted.
+- `ldap_rest_request_duration_seconds{method}`: histogram of the backend's ldap-rest calls, failed ones included. `method` names the call, `directory.<name>` for reads and `spaces.<name>` for space writes; a call that reads several pages counts once, for all of them.
+- The Node.js defaults of the Prometheus client, without prefix: event loop lag (`nodejs_eventloop_lag_p99_seconds` and the other percentiles), GC pauses by kind (`nodejs_gc_duration_seconds`), heap, active handles, CPU and memory of the process.
 
 ## Space writes
 
