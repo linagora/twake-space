@@ -247,6 +247,16 @@ describe('SpaceSettingsScreen', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps the add members button within the width of its section', async () => {
+    renderSettings(space)
+
+    const members = await screen.findByRole('region', { name: 'Members' })
+    expect(members).toHaveClass('u-maw-7')
+    expect(
+      within(members).getByRole('button', { name: 'Add members' })
+    ).toBeInTheDocument()
+  })
+
   it('links to the API tokens from the danger zone', async () => {
     renderSettings(space)
 

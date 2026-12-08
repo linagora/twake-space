@@ -24,3 +24,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: floating the only Chat frame left the Chat tab blank; on another space's Chat tab, the panel would show a room the address does not name.
 - Scope: the frontend.
+
+## 2026-12-08, [UI] A space settings section keeps its header and content in one width
+
+- Decision: each section of the space settings page, header included, is capped at the width of its content (48rem), so a section's action, such as Add members, ends at the right edge of its list; on a narrow screen the action wraps under the section title.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the header spanned the whole page while the list stopped at 48rem, so Add members floated far from the members it adds to (#639).
+- Scope: the frontend.
