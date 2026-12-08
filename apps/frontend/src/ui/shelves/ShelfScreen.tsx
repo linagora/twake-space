@@ -1,6 +1,5 @@
 import { Archive, Dots, Icon, Restore, Trash } from '@linagora/twake-icons'
 import {
-  Alert,
   Button,
   Dialog,
   DialogActions,
@@ -21,6 +20,7 @@ import { DialogHeader } from '@/ds/Dialog'
 import { MenuEntry } from '@/ds/Menu'
 import { IconEmpty, LoadingRows, Page } from '@/ds/Page'
 import { useI18n } from '@/ui/i18n/useI18n'
+import { LoadFailure } from '@/ui/shell/LoadFailure'
 import { DeleteDialog, useShelve } from '@/ui/space/SpaceMenu'
 import { WriteError } from '@/ui/space/WriteError'
 import { useEmptyBin, useShelved } from '@/ui/spaces/queries'
@@ -75,7 +75,7 @@ export function ShelfScreen({ state }: { state: ShelfState }): ReactElement {
         <LoadingRows count={3} label={t('spaces.loading')} />
       )}
       {spaces.isError && (
-        <Alert severity="error">{t('spaces.loadFailed')}</Alert>
+        <LoadFailure message={t('spaces.loadFailed')} query={spaces} />
       )}
       {spaces.data?.length === 0 && (
         <IconEmpty icon={texts.emptyIcon} title={t(texts.empty)} />

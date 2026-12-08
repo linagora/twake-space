@@ -31,3 +31,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the header spanned the whole page while the list stopped at 48rem, so Add members floated far from the members it adds to (#639).
 - Scope: the frontend.
+
+## 2026-12-08, [UX] A space or space list that fails to load offers Try again
+
+- Decision: when the home, the Archives, the Bin, a space or its settings cannot load, the error alert carries a Try again button that asks the backend again in place; a space that is not found, archived or in the Bin gets no button.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: a failed load left only a reload of the whole app; a space that is gone does not come back by asking again.
+- Scope: the frontend.

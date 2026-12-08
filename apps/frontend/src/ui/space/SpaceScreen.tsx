@@ -35,6 +35,7 @@ import {
 import { useAssistant } from '@/ui/assistant/AssistantPanel'
 import { useSpaceTabTag } from '@/ui/feedback/useSpaceTabTag'
 import { useI18n } from '@/ui/i18n/useI18n'
+import { LoadFailure } from '@/ui/shell/LoadFailure'
 import { useBadges } from '@/ui/space/Badges'
 import { useAppUrls } from '@/ui/space/useAppUrls'
 import { FeedPanel } from '@/ui/space/FeedPanel'
@@ -119,11 +120,15 @@ export function SpaceScreen(): ReactElement {
     )
   }
   if (space.isError) {
+    const failure = spaceLoadErrorKey(space.error)
     return (
       <Page>
-        <Alert severity="error" className="u-mb-1">
-          {t(spaceLoadErrorKey(space.error))}
-        </Alert>
+        <LoadFailure
+          className="u-mb-1"
+          message={t(failure)}
+          query={space}
+          retry={failure === 'space.loadFailed'}
+        />
         <Link component={RouterLink} to="/">
           {t('space.back')}
         </Link>

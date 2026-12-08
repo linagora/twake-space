@@ -313,6 +313,24 @@ describe('HomeScreen', () => {
     })
   })
 
+  it('says the spaces could not be loaded, and loads them again on request', async () => {
+    const spaces = fakeSpaces()
+    vi.mocked(spaces.list).mockRejectedValueOnce(
+      Object.assign(new Error('slow down'), { status: 429 })
+    )
+    renderWithProviders(<HomeScreen />, { spaces })
+
+    expect(
+      await screen.findByText('Your spaces could not be loaded.')
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(
+      await screen.findByText('Create your first space')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Your spaces could not be loaded.')).toBe(null)
+  })
+
   it('shows an empty state with the create action when there is no space', async () => {
     renderWithProviders(<HomeScreen />)
 

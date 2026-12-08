@@ -95,7 +95,8 @@
     "notFound": "Không tìm thấy trang",
     "notFoundHint": "Liên kết này bị hỏng hoặc trang đã được chuyển đi.",
     "failed": "Đã xảy ra lỗi",
-    "failedHint": "Không thể hiển thị trang này."
+    "failedHint": "Không thể hiển thị trang này.",
+    "retry": "Thử lại"
   },
   "session": {
     "signingIn": "Đang đăng nhập…",

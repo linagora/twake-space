@@ -95,7 +95,8 @@
     "notFound": "Pagina non trovata",
     "notFoundHint": "Questo link non funziona o la pagina è stata spostata.",
     "failed": "Qualcosa è andato storto",
-    "failedHint": "Impossibile visualizzare questa pagina."
+    "failedHint": "Impossibile visualizzare questa pagina.",
+    "retry": "Riprova"
   },
   "session": {
     "signingIn": "Accesso in corso…",

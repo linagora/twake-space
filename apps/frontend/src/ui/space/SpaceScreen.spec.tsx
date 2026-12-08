@@ -103,6 +103,31 @@ describe('SpaceScreen', () => {
     await screen.findByText('This space does not exist, or you are not in it.')
 
     expect(spaces.markOpened).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBe(null)
+  })
+
+  it('loads the space again on request after a failure', async () => {
+    const spaces = fakeSpaces()
+    vi.mocked(spaces.get)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('slow down'), { status: 429 })
+      )
+      .mockResolvedValue(roadmap)
+    renderWithProviders(
+      <Routes>
+        <Route path="/spaces/:spaceId/:tab?/*" element={<SpaceScreen />} />
+      </Routes>,
+      { spaces, path: '/spaces/a1/feed' }
+    )
+
+    expect(
+      await screen.findByText('The space could not be loaded.')
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Roadmap' })
+    ).toBeInTheDocument()
   })
 
   it.each([

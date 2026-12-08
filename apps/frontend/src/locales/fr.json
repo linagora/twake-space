@@ -95,7 +95,8 @@
     "notFound": "Page introuvable",
     "notFoundHint": "Ce lien est cassé ou la page a été déplacée.",
     "failed": "Une erreur est survenue",
-    "failedHint": "Cette page n'a pas pu être affichée."
+    "failedHint": "Cette page n'a pas pu être affichée.",
+    "retry": "Réessayer"
   },
   "session": {
     "signingIn": "Connexion en cours…",
