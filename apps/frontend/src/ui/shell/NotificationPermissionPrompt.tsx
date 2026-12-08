@@ -1,4 +1,4 @@
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { Button, Snackbar, Stack } from '@linagora/twake-mui'
 import { useState, useSyncExternalStore, type ReactElement } from 'react'
 
 import { useI18n } from '@/ui/i18n/useI18n'
@@ -24,9 +24,11 @@ export function NotificationPermissionPrompt(): ReactElement {
       anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
       message={t('shell.notificationPermission.message')}
       action={
-        <>
+        <Stack direction="row" spacing={1}>
           <Button
             size="small"
+            variant="text"
+            color="inherit"
             onClick={() => {
               setDismissed(true)
             }}
@@ -42,7 +44,7 @@ export function NotificationPermissionPrompt(): ReactElement {
           >
             {t('shell.notificationPermission.allow')}
           </Button>
-        </>
+        </Stack>
       }
     />
   )

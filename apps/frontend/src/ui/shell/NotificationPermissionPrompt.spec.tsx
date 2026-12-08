@@ -44,6 +44,19 @@ describe('NotificationPermissionPrompt', () => {
     expect(notifications.allow).toHaveBeenCalledOnce()
   })
 
+  it('keeps Allow as the one main action, apart from Not now', async () => {
+    const notifications = waitingNotifications()
+    notifications.setWaiting(true)
+    renderWithProviders(<NotificationPermissionPrompt />, { notifications })
+
+    const allow = await screen.findByRole('button', { name: 'Allow' })
+    const dismiss = screen.getByRole('button', { name: 'Not now' })
+
+    expect(allow).toHaveClass('MuiButton-contained')
+    expect(dismiss).toHaveClass('MuiButton-text', 'MuiButton-colorInherit')
+    expect(getComputedStyle(allow).marginLeft).not.toMatch(/^(0px)?$/)
+  })
+
   it('goes away when dismissed', async () => {
     const notifications = waitingNotifications()
     notifications.setWaiting(true)
