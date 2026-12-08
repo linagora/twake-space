@@ -1,11 +1,30 @@
 import { genReqId } from '@linagora/twake-node-telemetry'
-import Fastify, { LogController, type FastifyRequest } from 'fastify'
+import Fastify, {
+  LogController,
+  type FastifyReply,
+  type FastifyRequest
+} from 'fastify'
 import type { Logger } from 'pino'
 
 // The query string can carry search terms and the links people share.
 const pathOf = (request: FastifyRequest) => request.url.replace(/\?.*/s, '')
 
-class PathOnlyLogController extends LogController {
+// Each pino line pays the logger's wildcard redaction, so a request is logged
+// once, when it completes (#630).
+class AccessLogController extends LogController {
+  override incomingRequest() {}
+
+  override requestCompleted(
+    error: Error | null | undefined,
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) {
+    if (this.isLogDisabled(request)) return
+    const line = { req: request, res: reply, responseTime: reply.elapsedTime }
+    if (error) reply.log.error({ ...line, err: error }, 'request errored')
+    else reply.log.info(line, 'request completed')
+  }
+
   override routeNotFound(request: FastifyRequest) {
     if (this.isLogDisabled(request)) return
     request.log.info(`Route ${request.method}:${pathOf(request)} not found`)
@@ -31,7 +50,7 @@ export function createServer(deps: {
         }
       }
     ),
-    logController: new PathOnlyLogController({
+    logController: new AccessLogController({
       disableRequestLogging: request => request.url.startsWith('/health/')
     }),
     genReqId
