@@ -63,4 +63,23 @@ describe('cachedWorkplaces', () => {
     )
     expect(workplaceFqdn).toHaveBeenCalledTimes(2)
   })
+
+  it('keeps a newer address when an older lookup fails late', async () => {
+    const { workplaces, workplaceFqdn, later } = setUp()
+    const slow = Promise.withResolvers<string | null>()
+    workplaceFqdn
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce('alice.twake.app')
+
+    const first = workplaces('org', ['alice'])
+    later(10 * 60 * 1000)
+    await workplaces('org', ['alice'])
+    slow.reject(new Error('ldap-rest timed out'))
+    await first
+
+    expect((await workplaces('org', ['alice'])).get('alice')).toBe(
+      'alice.twake.app'
+    )
+    expect(workplaceFqdn).toHaveBeenCalledTimes(2)
+  })
 })
