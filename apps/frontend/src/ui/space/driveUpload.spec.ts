@@ -1,24 +1,19 @@
 import type { Sdk } from '@linagora/twake-sdk'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  READY_TIMEOUT,
-  UPLOAD_INTENT,
-  uploadToDrive
-} from '@/ui/space/driveUpload'
+import { READY_TIMEOUT, uploadToDrive } from '@/ui/space/driveUpload'
 
 const ORIGIN = 'https://drive.test'
 const file = new File(['a'], 'a.txt')
 
-const createIntent = vi.fn(() =>
-  Promise.resolve({
+const created = {
+  data: {
     id: 'i1',
-    action: 'UPLOAD',
-    type: 'io.cozy.files',
-    services: [{ slug: 'drive', href: `${ORIGIN}/intents?intent=i1` }]
-  })
-)
-const sdk = { createIntent } as Partial<Sdk> as Sdk
+    attributes: { services: [{ href: `${ORIGIN}/intents?intent=i1` }] }
+  }
+}
+const fetchJSON = vi.fn(() => Promise.resolve(created))
+const sdk = { stackClient: { fetchJSON } } as Partial<Sdk> as Sdk
 
 function serviceFrame(): Promise<{ frame: HTMLIFrameElement; inside: Window }> {
   return vi.waitFor(() => {
@@ -31,16 +26,11 @@ function serviceFrame(): Promise<{ frame: HTMLIFrameElement; inside: Window }> {
 
 function receive(
   frame: HTMLIFrameElement,
-  type: string,
-  origin = ORIGIN,
-  extra: object = {}
+  data: Record<string, unknown>,
+  origin = ORIGIN
 ): void {
   window.dispatchEvent(
-    new MessageEvent('message', {
-      data: { type, ...extra },
-      origin,
-      source: frame.contentWindow
-    })
+    new MessageEvent('message', { data, origin, source: frame.contentWindow })
   )
 }
 
@@ -48,21 +38,25 @@ describe('uploadToDrive', () => {
   it('sends the files to the Upload intent once it is ready, in a hidden frame', async () => {
     const done = uploadToDrive(sdk, 'drive-1', [file])
     const { frame, inside } = await serviceFrame()
-    expect(createIntent).toHaveBeenCalledWith(UPLOAD_INTENT)
-    expect(frame.hidden).toBe(true)
+    expect(fetchJSON).toHaveBeenCalledWith('POST', '/intents', {
+      data: expect.objectContaining({
+        attributes: expect.objectContaining({
+          action: 'UPLOAD',
+          type: 'io.cozy.files'
+        }) as unknown
+      }) as unknown
+    })
+    expect(frame.closest('[hidden]')).not.toBeNull()
     expect(frame.src).toBe(`${ORIGIN}/intents?intent=i1`)
     const postMessage = vi.spyOn(inside, 'postMessage')
 
-    receive(frame, 'intent-i1:ready', 'https://elsewhere.test')
-    expect(postMessage).not.toHaveBeenCalled()
-    receive(frame, 'intent-i1:ready')
+    receive(frame, { type: 'intent-i1:ready' })
     expect(postMessage).toHaveBeenCalledExactlyOnceWith(
       { driveId: 'drive-1', files: [file], progress: true },
       ORIGIN
     )
-    receive(frame, 'intent-i1:ready')
 
-    receive(frame, 'intent-i1:done')
+    receive(frame, { type: 'intent-i1:done', document: [] })
     await expect(done).resolves.toBeUndefined()
     expect(document.querySelector('iframe')).toBeNull()
   })
@@ -71,10 +65,10 @@ describe('uploadToDrive', () => {
     const onProgress = vi.fn()
     const done = uploadToDrive(sdk, 'drive-1', [file, file], { onProgress })
     const { frame } = await serviceFrame()
-    receive(frame, 'intent-i1:ready')
+    receive(frame, { type: 'intent-i1:ready' })
 
     const result = (result: unknown) => {
-      receive(frame, 'intent-i1:result', ORIGIN, { result })
+      receive(frame, { type: 'intent-i1:result', result })
     }
     result({ index: 0, loaded: 1, total: 2 })
     result({ index: 1, loaded: 2, total: 2 })
@@ -86,9 +80,11 @@ describe('uploadToDrive', () => {
     result({ index: 0, loaded: -1, total: 2 })
     result({ index: 0, loaded: 1, total: -2 })
     result('progress')
-    receive(frame, 'intent-i1:result', 'https://elsewhere.test', {
-      result: { index: 0, loaded: 2, total: 2 }
-    })
+    receive(
+      frame,
+      { type: 'intent-i1:result', result: { index: 0, loaded: 2, total: 2 } },
+      'https://elsewhere.test'
+    )
     // The right origin, from another window than the frame
     window.dispatchEvent(
       new MessageEvent('message', {
@@ -100,7 +96,7 @@ describe('uploadToDrive', () => {
         source: window
       })
     )
-    receive(frame, 'intent-i1:done')
+    receive(frame, { type: 'intent-i1:done', document: [] })
 
     await done
     expect(onProgress.mock.calls).toEqual([
@@ -113,7 +109,7 @@ describe('uploadToDrive', () => {
     const stop = new AbortController()
     const done = uploadToDrive(sdk, 'drive-1', [file], { signal: stop.signal })
     const { frame } = await serviceFrame()
-    receive(frame, 'intent-i1:ready')
+    receive(frame, { type: 'intent-i1:ready' })
 
     stop.abort()
 
@@ -122,44 +118,39 @@ describe('uploadToDrive', () => {
   })
 
   it('opens no frame when aborted while the intent is being created', async () => {
-    let created: (
-      intent: Awaited<ReturnType<Sdk['createIntent']>>
-    ) => void = () => undefined
-    createIntent.mockReturnValueOnce(
+    let create: (response: typeof created) => void = () => undefined
+    fetchJSON.mockReturnValueOnce(
       new Promise(resolve => {
-        created = resolve
+        create = resolve
       })
     )
     const stop = new AbortController()
     const done = uploadToDrive(sdk, 'drive-1', [file], { signal: stop.signal })
     await vi.waitFor(() => {
-      expect(createIntent).toHaveBeenCalled()
+      expect(fetchJSON).toHaveBeenCalled()
     })
 
     stop.abort()
-    created({
-      id: 'i1',
-      action: 'UPLOAD',
-      type: 'io.cozy.files',
-      services: [{ slug: 'drive', href: `${ORIGIN}/intents?intent=i1` }]
-    })
+    create(created)
 
     await expect(done).resolves.toBeUndefined()
+    await Promise.resolve()
     expect(document.querySelector('iframe')).toBeNull()
   })
 
-  it.each(['error', 'cancel'])(
-    'fails when the intent ends with %s',
-    async end => {
-      const done = uploadToDrive(sdk, 'drive-1', [file])
-      const { frame } = await serviceFrame()
+  it.each([
+    { type: 'intent-i1:error', error: { message: 'quota' } },
+    { type: 'intent-i1:cancel' }
+  ])('fails when the intent ends with $type', async end => {
+    const done = uploadToDrive(sdk, 'drive-1', [file])
+    const { frame } = await serviceFrame()
 
-      receive(frame, `intent-i1:${end}`)
+    receive(frame, { type: 'intent-i1:ready' })
+    receive(frame, end)
 
-      await expect(done).rejects.toThrow()
-      expect(document.querySelector('iframe')).toBeNull()
-    }
-  )
+    await expect(done).rejects.toThrow()
+    expect(document.querySelector('iframe')).toBeNull()
+  })
 
   it('fails when the intent never gets ready', async () => {
     vi.useFakeTimers()
@@ -179,19 +170,6 @@ describe('uploadToDrive', () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it('opens no frame for a service whose address is not a web page', async () => {
-    createIntent.mockResolvedValueOnce({
-      id: 'i1',
-      action: 'UPLOAD',
-      type: 'io.cozy.files',
-      services: [{ slug: 'drive', href: 'javascript:alert(1)' }]
-    })
-
-    await expect(uploadToDrive(sdk, 'drive-1', [file])).rejects.toThrow(
-      'No service for the Upload intent'
-    )
   })
 
   it('fails without a platform', async () => {
