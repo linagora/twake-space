@@ -6,6 +6,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi
 } from 'vitest'
 import type { Directory } from '../../infra/ldap-rest.ts'
@@ -187,6 +188,18 @@ describe('apiTokenAuthenticator', () => {
     expect((await lastUsed('tws_stale'))?.getTime()).toBeGreaterThan(
       anHourAgo.getTime()
     )
+  })
+
+  it('sends no write for a token used within the minute', async () => {
+    await aToken('tws_recent', { lastUsedAt: new Date(Date.now() - 30_000) })
+    const update = vi.spyOn(testDb.db, 'update')
+    onTestFinished(() => {
+      update.mockRestore()
+    })
+
+    await authenticate('tws_recent')
+
+    expect(update).not.toHaveBeenCalled()
   })
 
   it.each([

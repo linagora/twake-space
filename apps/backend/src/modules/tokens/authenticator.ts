@@ -24,6 +24,11 @@ export interface TokenCaller {
   expiresAt: Date | null
 }
 
+const lastUseStale = or(
+  isNull(apiTokens.lastUsedAt),
+  lt(apiTokens.lastUsedAt, sql`now() - interval '1 minute'`)
+)
+
 export function apiTokenAuthenticator(
   db: Db,
   stillInOrganization: StillInOrganization
@@ -39,7 +44,8 @@ export function apiTokenAuthenticator(
         role: apiTokens.role,
         scopes: apiTokens.scopes,
         allSpaces: apiTokens.allSpaces,
-        expiresAt: apiTokens.expiresAt
+        expiresAt: apiTokens.expiresAt,
+        stale: sql<boolean>`${lastUseStale}`
       })
       .from(apiTokens)
       .where(
@@ -50,7 +56,7 @@ export function apiTokenAuthenticator(
         )
       )
     if (!row) return null
-    const { allSpaces, ...caller } = row
+    const { allSpaces, stale, ...caller } = row
     if (
       caller.userId &&
       !(await stillInOrganization(
@@ -61,19 +67,14 @@ export function apiTokenAuthenticator(
     ) {
       return null
     }
-    // A busy token would otherwise rewrite its row on every request.
-    await db
-      .update(apiTokens)
-      .set({ lastUsedAt: sql`now()` })
-      .where(
-        and(
-          eq(apiTokens.id, row.tokenId),
-          or(
-            isNull(apiTokens.lastUsedAt),
-            lt(apiTokens.lastUsedAt, sql`now() - interval '1 minute'`)
-          )
-        )
-      )
+    // A busy token would otherwise send a write on every request. The UPDATE
+    // repeats the guard for concurrent requests on other replicas.
+    if (stale) {
+      await db
+        .update(apiTokens)
+        .set({ lastUsedAt: sql`now()` })
+        .where(and(eq(apiTokens.id, row.tokenId), lastUseStale))
+    }
     const spaceIds = allSpaces
       ? null
       : (
