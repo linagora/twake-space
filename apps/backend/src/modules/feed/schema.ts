@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { sql, type AnyColumn } from 'drizzle-orm'
 import {
   boolean,
   check,
@@ -28,6 +28,15 @@ export const feedCategory = pgEnum('feed_category', [
   'events'
 ])
 
+// What the feed search matches, one line each, so that a search never matches
+// across two of them: an event's title and preview, and a post's body and
+// poll options. An index serves a search only on the very same expression.
+export const eventSearchText = (content: AnyColumn) =>
+  sql`(coalesce(${content}->'object'->>'title', '') || E'\\n' || coalesce(${content}->>'preview', ''))`
+
+export const postSearchText = (body: AnyColumn, pollOptions: AnyColumn) =>
+  sql`(${body} || coalesce(E'\\n' || text_array_lines(${pollOptions}), ''))`
+
 export const activityEvents = pgTable(
   'activity_events',
   {
@@ -50,6 +59,9 @@ export const activityEvents = pgTable(
   },
   table => [
     unique().on(table.source, table.eventId),
+    index('activity_events_search_index')
+      .using('gin', sql`${eventSearchText(table.content)} gin_trgm_ops`)
+      .where(sql`${table.spaceId} is not null`),
     index().on(table.spaceId, table.objectType, table.objectId, table.time),
     // For a late provisioned event to find the events on its container.
     index('activity_events_unattached_idx')
@@ -147,6 +159,10 @@ export const feedPosts = pgTable(
   },
   table => [
     index().on(table.spaceId, table.time, table.id),
+    index('feed_posts_search_index').using(
+      'gin',
+      sql`${postSearchText(table.body, table.pollOptions)} gin_trgm_ops`
+    ),
     check(
       'feed_posts_one_author',
       sql`${table.authorId} is null or ${table.authorTokenId} is null`

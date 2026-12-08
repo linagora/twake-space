@@ -8,7 +8,6 @@ import {
   ilike,
   inArray,
   isNotNull,
-  or,
   sql,
   type Column
 } from 'drizzle-orm'
@@ -19,11 +18,13 @@ import { spaceMembers } from '../spaces/schema.ts'
 import { apiTokens } from '../tokens/schema.ts'
 import {
   activityEvents,
+  eventSearchText,
   feedCards,
   feedItemReactions,
   feedPollChoices,
   feedPollVotes,
   feedPosts,
+  postSearchText,
   type Actor,
   type feedCategory,
   type FormAnswer,
@@ -273,13 +274,10 @@ export async function listItems(
             .where(
               and(
                 eq(activityEvents.id, feedCards.latestEventId),
-                or(
-                  ilike(
-                    sql`${activityEvents.content}->'object'->>'title'`,
-                    pattern
-                  ),
-                  ilike(sql`${activityEvents.content}->>'preview'`, pattern)
-                )
+                // Always true for a card's latest event; it lets the planner
+                // pick the search index, which skips events with no space.
+                eq(activityEvents.spaceId, spaceId),
+                ilike(eventSearchText(activityEvents.content), pattern)
               )
             )
         )
@@ -314,9 +312,9 @@ export async function listItems(
         active(feedPosts.time),
         pattern === undefined
           ? undefined
-          : or(
-              ilike(feedPosts.body, pattern),
-              sql`exists (select from unnest(${feedPosts.pollOptions}) as option where option ilike ${pattern})`
+          : ilike(
+              postSearchText(feedPosts.body, feedPosts.pollOptions),
+              pattern
             )
       )
     )

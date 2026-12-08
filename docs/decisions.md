@@ -59,3 +59,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the UPDATE ran on every token request and changed a row in 0.27% of them, one write round trip per integration request (#627).
 - Scope: @twake-space/backend.
+
+## 2026-12-08, [Tech] The feed search reads trigram expression indexes
+
+- Decision: the feed search matches one text per item, an event's title and preview or a post's body and poll options, one per line, and a `pg_trgm` GIN index on that same expression serves it (on `activity_events`, only the events in a space). The backend's database role needs the right to create the `pg_trgm` extension, which a database owner has. Searches of 2 characters, which no trigram serves, still scan the space's items, and the web app keeps searching from 2 characters.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the search read every card's event JSON and every post of the space, 29.5% of the database time in the load run, and grows with the year of feed the retention keeps (#628). An expression index needs no column to keep in step and no table rewrite at the migration; it only holds writes to the two tables while it builds.
+- Scope: @twake-space/backend.
