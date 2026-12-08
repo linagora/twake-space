@@ -332,8 +332,35 @@ describe('SpaceScreen', () => {
       const pinned = screen.getByRole('region', { name: 'Roadmap' })
       expect(within(pinned).getByRole('button', { name: 'Feed' })).toBeVisible()
       expect(
-        within(pinned).getByRole('button', { name: 'More actions for Roadmap' })
+        within(pinned).getByRole('button', {
+          name: 'More actions for Roadmap'
+        })
       ).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('on a phone, counts the header gone once it is under the pinned one, so a framed tab pins it too', async () => {
+    stubPhoneScreen()
+    const margins: (string | undefined)[] = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(_callback: unknown, options?: IntersectionObserverInit) {
+          margins.push(options?.rootMargin)
+        }
+        observe = vi.fn()
+        disconnect = vi.fn()
+      }
+    )
+    try {
+      renderAt('/spaces/a1/calendar')
+      expect(
+        await screen.findByRole('button', { name: 'Calendar' })
+      ).toBeInTheDocument()
+
+      expect(margins).toContain('-57px 0px 0px 0px')
     } finally {
       vi.unstubAllGlobals()
     }
@@ -492,7 +519,9 @@ describe('SpaceScreen', () => {
     })
 
     fireEvent.change(screen.getByTestId('banner-file'), {
-      target: { files: [new File(['png'], 'cover.png', { type: 'image/png' })] }
+      target: {
+        files: [new File(['png'], 'cover.png', { type: 'image/png' })]
+      }
     })
 
     const button = await screen.findByRole('button', {
@@ -552,7 +581,9 @@ describe('SpaceScreen', () => {
     )
 
     fireEvent.change(screen.getByTestId('banner-file'), {
-      target: { files: [new File(['png'], 'cover.png', { type: 'image/png' })] }
+      target: {
+        files: [new File(['png'], 'cover.png', { type: 'image/png' })]
+      }
     })
 
     expect(await screen.findByText(notice)).toBeInTheDocument()

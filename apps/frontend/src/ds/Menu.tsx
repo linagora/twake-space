@@ -11,6 +11,7 @@ import {
 } from '@linagora/twake-mui'
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
+import { COUNTED_LABEL_TEXT } from '@/ds/CountedLabel'
 import { ChevronDownIcon } from '@/ds/icons'
 
 // A menu entry with its icon; `danger` paints a destructive one in error.
@@ -153,6 +154,17 @@ export function SheetSelect({
       sx={{
         justifyContent: 'flex-start',
         minHeight: compact ? 40 : 48,
+        // Cut short in a row too narrow for it, its count still shown
+        ...(compact && {
+          minWidth: 0,
+          maxWidth: '100%',
+          [`& .${COUNTED_LABEL_TEXT}`]: {
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap'
+          }
+        }),
         px: compact ? 1 : 2,
         borderRadius: '4px',
         borderColor: 'divider',

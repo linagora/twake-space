@@ -5,8 +5,12 @@ import type { ReactElement, ReactNode } from 'react'
 // row of their own, the count at the label's top right corner.
 const Row = styled('span')({
   display: 'inline-flex',
-  alignItems: 'flex-start'
+  alignItems: 'flex-start',
+  minWidth: 0
 })
+
+// The label's own text, for a container that cuts it short and keeps the count
+export const COUNTED_LABEL_TEXT = 'CountedLabel-text'
 
 // The badge sits after the label instead of over its corner, which the
 // scrollable tabs would clip. It is no taller than the label's line, so a
@@ -41,7 +45,7 @@ export function CountedLabel({
 }): ReactElement {
   return (
     <Row>
-      {label}
+      <span className={COUNTED_LABEL_TEXT}>{label}</span>
       {count !== null && <Count badgeContent={count} />}
     </Row>
   )
