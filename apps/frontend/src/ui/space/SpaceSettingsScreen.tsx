@@ -180,7 +180,7 @@ function Settings({ space }: { space: Space }): ReactElement {
       </div>
 
       <Section title={t('settings.personalization')}>
-        <List className="u-maw-7">
+        <List>
           <ListItem gutters="disabled">
             <ListItemIcon>
               <Icon icon={Text} />
@@ -216,7 +216,7 @@ function Settings({ space }: { space: Space }): ReactElement {
       </Section>
 
       <Section title={t('settings.dangerZone')}>
-        <List className="u-maw-7">
+        <List>
           <ListItem gutters="disabled">
             <ListItemIcon>
               <Icon icon={Key} />
@@ -296,7 +296,7 @@ function Section({
 }): ReactElement {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="u-mt-1-half">
+    <section aria-labelledby={id} className="u-mt-1-half u-maw-7">
       <div className="u-flex u-flex-items-start u-flex-justify-between u-flex-wrap">
         <div className="u-mb-half">
           <Typography id={id} variant="h5" component="h2">
@@ -356,7 +356,7 @@ function Members({ space }: { space: Space }): ReactElement {
   )
 
   return (
-    <div className="u-maw-7">
+    <>
       <WriteError error={write.error} className="u-mb-1" />
       <Tabs
         narrowed
@@ -451,7 +451,7 @@ function Members({ space }: { space: Space }): ReactElement {
           })}
         </List>
       )}
-    </div>
+    </>
   )
 }
 
@@ -495,7 +495,7 @@ function Apps({ space }: { space: Space }): ReactElement {
   }
 
   return (
-    <div className="u-maw-7">
+    <>
       <WriteError error={edit.error} className="u-mb-1" />
       {failed && (
         <Alert severity="error" className="u-mb-1">
@@ -530,7 +530,7 @@ function Apps({ space }: { space: Space }): ReactElement {
           )
         })}
       </List>
-    </div>
+    </>
   )
 }
 
