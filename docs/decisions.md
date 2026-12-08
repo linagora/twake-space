@@ -38,3 +38,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: a failed load left only a reload of the whole app; a space that is gone does not come back by asking again.
 - Scope: the frontend.
+
+## 2026-12-08, [UI] A snackbar's secondary action is a text button in the bar's colour
+
+- Decision: in a snackbar with two actions, the main one stays a contained button and the other is a text button with `color="inherit"`, one spacing unit apart; the notification permission bar is the first to follow it.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: twake-mui gives no snackbar action style, and its PointerAlert stories draw an action on a filled surface as an inherit-coloured text button; two contained buttons offered two main choices.
+- Scope: the frontend.
