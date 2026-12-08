@@ -4,6 +4,8 @@ import { useState, type ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { AppFrame, NameAvatar } from '@/ds/AppFrame'
+import { KeptAliveStack } from '@/ds/KeptAlive'
+import { mediaStyle } from '@/testing/phoneScreen'
 import { renderWithProviders } from '@/testing/renderWithProviders'
 
 const menu = {
@@ -13,10 +15,14 @@ const menu = {
   onClosed: () => undefined
 }
 
-async function barHeightOfFrame(): Promise<string> {
+async function frameOf(): Promise<Element> {
   const frame = (await screen.findByText('nav')).closest('aside')?.parentElement
   if (!frame) throw new Error('no frame')
-  return getComputedStyle(frame).getPropertyValue('--topBarHeight')
+  return frame
+}
+
+async function barHeightOfFrame(): Promise<string> {
+  return getComputedStyle(await frameOf()).getPropertyValue('--topBarHeight')
 }
 
 // A frame of the content, a panel beside it, and a switch that gives it the page
@@ -61,6 +67,32 @@ describe('AppFrame', () => {
     )
 
     expect(await barHeightOfFrame()).toBe('0px')
+  })
+
+  it('on a phone, holds the page to the screen while a framed app shows', async () => {
+    renderWithProviders(
+      <AppFrame topBar={<div />} sidebar={<span>nav</span>} menu={menu}>
+        <KeptAliveStack active role="tabpanel" aria-label="Calendar">
+          <iframe title="Calendar" />
+        </KeptAliveStack>
+      </AppFrame>
+    )
+
+    expect(mediaStyle(await frameOf(), 'height', 'max-width')).toBe(
+      'calc(100dvh - var(--topBarHeight))'
+    )
+  })
+
+  it('on a phone, lets the page scroll as a whole while no framed app shows', async () => {
+    renderWithProviders(
+      <AppFrame topBar={<div />} sidebar={<span>nav</span>} menu={menu}>
+        <KeptAliveStack active={false} role="tabpanel" aria-label="Calendar">
+          <iframe title="Calendar" />
+        </KeptAliveStack>
+      </AppFrame>
+    )
+
+    expect(mediaStyle(await frameOf(), 'height', 'max-width')).toBe('auto')
   })
 
   it('gives the whole page to the content alone, without loading its frames again', async () => {
