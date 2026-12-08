@@ -341,7 +341,7 @@ describe('SpaceScreen', () => {
     }
   })
 
-  it('on a phone, counts the header gone once it is under the pinned one, so a framed tab pins it too', async () => {
+  it('on a phone, counts the header gone once it is under the pinned one', async () => {
     stubPhoneScreen()
     const margins: (string | undefined)[] = []
     vi.stubGlobal(

@@ -363,10 +363,10 @@ export function PinnedSpaceHeader({
     if (!narrow || !watched || typeof IntersectionObserver === 'undefined') {
       return
     }
-    // Gone once under the pinned header's place: above a framed app the page
-    // stops scrolling there, so the header never leaves the screen. The extra
-    // pixel, as a header touching that place still intersects it. A batch can
-    // hold several changes of the header: the last one holds.
+    // Gone once under the pinned header's place, not only once off the
+    // screen. The extra pixel, as a header touching that place still
+    // intersects it. A batch can hold several changes of the header: the
+    // last one holds.
     const observer = new IntersectionObserver(
       entries => {
         setAway(entries.at(-1)?.isIntersecting === false)
