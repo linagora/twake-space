@@ -1,7 +1,11 @@
 import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CloudEvent } from '../../events/envelope.ts'
-import { deletedEmailKey, deletedUserKey } from '../../events/freshness.ts'
+import {
+  deletedEmailKey,
+  deletedUserKey,
+  refuseAhead
+} from '../../events/freshness.ts'
 import { WAIT_SECONDS } from '../../events/parking.ts'
 import { lastChanges } from '../../events/schema.ts'
 import {
@@ -276,6 +280,7 @@ function store(category: Category): Handler<CloudEvent> {
     )
     const spaceId = await findSpace(tx, data.object.container, twakeorg)
     const time = event.time ? new Date(event.time) : new Date()
+    refuseAhead(time)
     const found: Actor | null = data.actor
       ? { type: 'token', id: data.actor.id, name: data.actor.name }
       : await findUser(tx, spaceId, twakeactorid, twakeactor)

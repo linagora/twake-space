@@ -108,3 +108,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI.
 - Why: the tabs should behave alike when scrolled, and a framed app scrolls inside its frame, where the page cannot see it.
 - Scope: the frontend; @linagora/twake-embed.
+
+## 2026-12-09, [Architecture] An event dated ahead of the clock is rejected
+
+- Decision: the backend rejects an event whose time is more than one minute ahead of its own clock, and sends it to the dead letter queue. A platform event is handled only when it arrives from the exchange it is published on; from any other exchange it is acknowledged and dropped with a warning.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the copy applies a change only if no later one is recorded for the same object, so an event dated in 2099 held back every removal, from an event, the API or the nightly reconciliation. Shown on dev on 2026-12-09 with a forged `twake.space.member.added`, which also arrived through an exchange that is not `space`.
+- Scope: the backend.

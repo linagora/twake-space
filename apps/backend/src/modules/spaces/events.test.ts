@@ -11,7 +11,11 @@ import {
 } from 'vitest'
 import type { PlatformEvent } from '../../events/envelope.ts'
 import { lastChanges } from '../../events/schema.ts'
-import { MalformedEventError, NotYetKnownError } from '../../events/router.ts'
+import {
+  MalformedEventError,
+  NotYetKnownError,
+  RejectedEventError
+} from '../../events/router.ts'
 import { createTestDb, type TestDb } from '../../infra/testing.ts'
 import {
   activityEvents,
@@ -649,6 +653,20 @@ describe('group events', () => {
     expect(await readGroups()).toMatchObject([{ name: 'Product design' }])
   })
 
+  it('rejects a group rename dated ahead of the clock', async () => {
+    await created({ groups: [designers] })
+
+    await expect(
+      handle('b2b.group.updated', {
+        organizationId: 'evilcorp123',
+        id: DESIGNERS_ID,
+        name: 'Product design',
+        timestamp: new Date(Date.now() + 5 * 60_000).toISOString()
+      })
+    ).rejects.toBeInstanceOf(RejectedEventError)
+    expect(await readGroups()).toMatchObject([{ name: 'Designers' }])
+  })
+
   it('keeps the name of a group updated without a rename', async () => {
     await created({ groups: [designers] })
 
@@ -921,6 +939,18 @@ describe('stale events', () => {
 
     await space('twake.space.member.added', '09:45:00', { members: [jdoe] })
     expect(await readMembers()).toHaveLength(1)
+  })
+
+  it('deletes a user whose deletedAt is ahead of the clock', async () => {
+    await space('twake.space.created', '09:00:00', { name: 'Design Sprint' })
+    await space('twake.space.member.added', '09:30:00', { members: [jdoe] })
+
+    await handle('domain.user.deleted', {
+      uuid: JDOE_ID,
+      deletedAt: new Date(Date.now() + 5 * 60_000).toISOString()
+    })
+
+    expect(await readMembers()).toEqual([])
   })
 
   it('adds a user deleted by email when the addition is newer', async () => {

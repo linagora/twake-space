@@ -81,7 +81,7 @@ Each message ends in one outcome:
 
 - processed: the handler ran.
 - duplicate: `processed_events` already holds `(consumer, source, id)`, so the handler did not run.
-- unrouted: no handler for the key. Logged at debug and acknowledged.
+- unrouted: no handler for the key, or a platform event that came from an exchange other than the one it is published on. The first is logged at debug, the second as a warning. Both are acknowledged.
 - malformed: a CloudEvent that does not parse, a platform event without a message id (nor a `request_id` in its body, which stands in for it), or a handler threw `MalformedEventError`. Logged and acknowledged. A body that is not JSON goes to the dead letter queue.
 - rejected: a handler threw `RejectedEventError`, or Postgres refused the event's data (an error of class 22, 23 or 54, such as a NUL byte in a preview or a key too long for its index). The message is dead-lettered to its queue's dead letter queue. It carries RabbitMQ's `x-death` header but no reason: the `event rejected` log line has it.
 - parked: a handler threw `NotYetKnownError`, because the event is about a space or member the copy does not hold yet. The event goes to the `parked_events` table and is acknowledged. One replica at a time (under an advisory lock) retries parked events, oldest first and up to 100 per pass, 5 seconds after its previous pass ended. One still waiting after 30 minutes, RabbitMQ's default `consumer_timeout`, is published through `twake-space.dlx` to `twake-space.platform.dlq`, whichever queue it came from, with its message id and the headers `x-twake-space-exchange`, `x-twake-space-routing-key` and `x-twake-space-reason`; the row stays when that publish fails. A retry that throws keeps the row for the next pass. Any other outcome of a retry, rejected included, deletes the row without a dead letter: only the log line tells.
@@ -103,6 +103,7 @@ Taking turns is not publish order: two events of a space that reach two replicas
 
 - Events can arrive out of order or be replayed. `last_changes` keeps, per object key, the time of the last change applied.
 - A change applies only if its time is at or after the stored one. An event without a time applies to every object.
+- An event dated more than one minute ahead of the backend's clock is rejected: its time would hold back every later change to the object.
 - `last_changes` rows stay after the object is removed, so a replayed older event cannot bring it back.
 - Object keys look like `space:<id>`, `space:<id>:name`, `space:<id>:member:<user>`, `space:<id>:group:<group>`, `space:<id>:resource:<kind>`, `organization:<id>:chat`, `organization:<id>:member:<user>`, `user:<uuid>:deleted`, `email:<email>:deleted`.
 - A removal records the member's key even when the copy does not hold them yet, so their older addition stays out.

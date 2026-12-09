@@ -320,11 +320,13 @@ describe('canonical', () => {
     })
   })
 
-  it('keeps any other routing key as it came', () => {
-    expect(canonical(topology, 'b2b', 'chat.deployment.completed')).toEqual({
-      exchange: 'b2b',
-      routingKey: 'chat.deployment.completed'
-    })
+  it('knows no event for a key its exchange does not carry', () => {
+    expect(
+      canonical(topology, 'b2b', 'chat.deployment.completed')
+    ).toBeUndefined()
+    expect(
+      canonical(topology, 'audit', 'twake.space.member.added')
+    ).toBeUndefined()
   })
 })
 

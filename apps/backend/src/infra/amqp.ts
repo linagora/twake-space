@@ -68,12 +68,13 @@ export function activitySubscription(topology: AmqpTopology) {
 }
 
 // The router, its handlers and the parked rows know events by their default
-// names, whatever a deployment calls the exchanges and keys.
+// names, whatever a deployment calls the exchanges and keys. A platform event
+// counts only from the exchange it is published on.
 export function canonical(
   topology: AmqpTopology,
   exchange: string,
   routingKey: string
-): { exchange: string; routingKey: string } {
+): { exchange: string; routingKey: string } | undefined {
   if (exchange === topology.activityExchange) {
     return { exchange: ACTIVITY_EXCHANGE, routingKey }
   }
@@ -81,7 +82,7 @@ export function canonical(
     ([, binding]) =>
       binding.exchange === exchange && binding.routingKey === routingKey
   )
-  return { exchange, routingKey: match ? match[0] : routingKey }
+  return match && { exchange, routingKey: match[0] }
 }
 
 const FIRST_RETRY_MS = 1000
@@ -371,11 +372,19 @@ async function consume(
     routingKey,
     queue,
     deliveryHandler(
-      message =>
-        handle({
-          ...message,
-          ...canonical(config.amqp, message.exchange, message.routingKey)
-        }),
+      async message => {
+        const known = canonical(
+          config.amqp,
+          message.exchange,
+          message.routingKey
+        )
+        if (known) return handle({ ...message, ...known })
+        logger.warn(
+          { exchange: message.exchange, routingKey: message.routingKey, queue },
+          'dropping a message from an exchange its event is not published on'
+        )
+        return 'unrouted'
+      },
       stats,
       logger
     ),

@@ -5,7 +5,8 @@ import type { PlatformEvent } from '../../events/envelope.ts'
 import {
   deletedEmailKey,
   deletedUserKey,
-  fresh
+  fresh,
+  refuseAhead
 } from '../../events/freshness.ts'
 import { lastChanges } from '../../events/schema.ts'
 import {
@@ -629,6 +630,7 @@ const onGroupUpdated: Handler<PlatformEvent> = async (event, tx) => {
     event.routingKey
   )
   if (!name) return
+  refuseAhead(timestamp)
   if (timestamp) {
     const [newest] = await tx
       .insert(groupNames)
@@ -687,7 +689,10 @@ const userDeleted = z
 const onUserDeleted: Handler<PlatformEvent> = async (event, tx, log) => {
   const deleted = parseOrDrop(userDeleted, event.body, event.routingKey)
   const { uuid, internalEmail } = deleted
-  const timestamp = deleted.timestamp ?? deleted.deletedAt
+  // A deletion date ahead of the clock must not drop the deletion either.
+  const timestamp =
+    deleted.timestamp ??
+    (deleted.deletedAt && new Date(Math.min(+deleted.deletedAt, Date.now())))
   // Before removing members: the email-to-uuid lookup reads them.
   const [known] = await withUserIds(tx, log, [{ uuid, email: internalEmail }])
   await fresh(tx, timestamp, [
