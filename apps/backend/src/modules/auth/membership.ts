@@ -1,3 +1,4 @@
+import { expiringEntries } from '../../infra/expiring.ts'
 import type { Directory } from '../../infra/ldap-rest.ts'
 
 const ACCOUNT_CHECK_TTL_MS = 5 * 60_000
@@ -15,19 +16,14 @@ export function organizationMembership(
   now: () => number = Date.now
 ): StillInOrganization {
   // Promises, so concurrent requests of one account share one ldap-rest call.
-  const checked = new Map<string, { exists: Promise<boolean>; until: number }>()
-  let nextSweep = 0
+  const checked = expiringEntries<{ exists: Promise<boolean>; until: number }>(
+    ACCOUNT_CHECK_TTL_MS
+  )
   return (organizationId, accountId, technical) => {
     const at = now()
-    if (at >= nextSweep) {
-      nextSweep = at + ACCOUNT_CHECK_TTL_MS
-      for (const [key, entry] of checked) {
-        if (entry.until <= at) checked.delete(key)
-      }
-    }
     // A session and a technical token of one account ask different questions.
     const key = `${organizationId}|${accountId}|${technical ? 'technical' : 'member'}`
-    const cached = checked.get(key)
+    const cached = checked.get(key, at)
     if (cached && cached.until > at) return cached.exists
     const exists = technical
       ? directory.isTechnicalAccount(organizationId, accountId)
@@ -35,7 +31,7 @@ export function organizationMembership(
     const entry = { exists, until: at + ACCOUNT_CHECK_TTL_MS }
     checked.set(key, entry)
     exists.catch(() => {
-      if (checked.get(key) === entry) checked.delete(key)
+      entry.until = 0
     })
     return exists
   }

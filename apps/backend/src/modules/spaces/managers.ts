@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { fresh } from '../../events/freshness.ts'
 import type { Db } from '../../infra/db.ts'
+import { expiringEntries } from '../../infra/expiring.ts'
 import type { Directory, OrganizationRole } from '../../infra/ldap-rest.ts'
 import { organizationMembers } from './schema.ts'
 
@@ -60,25 +61,19 @@ export function refreshForReads(
   now: () => number = Date.now
 ) {
   // Promises, so concurrent reads of one person share one ldap-rest call.
-  const refreshed = new Map<
-    string,
-    { done: Promise<void>; until: number; first: boolean }
-  >()
-  let nextSweep = 0
+  const refreshed = expiringEntries<{
+    done: Promise<void>
+    until: number
+    first: boolean
+  }>(READ_REFRESH_TTL_MS, READ_REFRESH_TTL_MS)
   return (
     caller: { organizationId: string; userId: string | null },
     onError: (error: unknown) => void
   ): Promise<void> => {
     if (caller.userId === null) return Promise.resolve()
     const at = now()
-    if (at >= nextSweep) {
-      nextSweep = at + READ_REFRESH_TTL_MS
-      for (const [key, entry] of refreshed) {
-        if (entry.until + READ_REFRESH_TTL_MS <= at) refreshed.delete(key)
-      }
-    }
     const key = `${caller.organizationId}|${caller.userId}`
-    const known = refreshed.get(key)
+    const known = refreshed.get(key, at)
     if (known && known.until > at) {
       return known.first ? known.done.catch(onError) : Promise.resolve()
     }

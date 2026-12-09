@@ -116,6 +116,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: Tasks sends `twake-embed:path` since its frontend 0.2.9 ([linagora/twake-tasks@8a9c1f65](https://github.com/linagora/twake-tasks/commit/8a9c1f65)), and the deployments run 0.2.27 or later.
 - Scope: the frontend.
 
+## 2026-12-08, [Tech] The backend's ldap-rest caches share one expiring map
+
+- Decision: the membership check, the role refresh of reads and the Workplace addresses keep their entries in `expiringEntries` (`infra/expiring.ts`), which sweeps expired entries at most once per period; each cache keeps its own lifetime and its handling of a failed lookup. The Workplace addresses are now swept too.
+- Decided by: Khaled FERJANI (#659).
+- Why: the three caches had each their own copy of the same map and sweep.
+- Scope: @twake-space/backend.
+
 ## 2026-12-09, [Architecture] An event dated ahead of the clock is rejected
 
 - Decision: the backend rejects an event whose time is more than one minute ahead of its own clock, and sends it to the dead letter queue. A platform event is handled only when it arrives from the exchange it is published on; from any other exchange it is acknowledged and dropped with a warning.
