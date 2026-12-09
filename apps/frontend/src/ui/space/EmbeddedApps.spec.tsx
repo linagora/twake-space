@@ -125,6 +125,7 @@ function renderAt(
       <Go to="/spaces/b2/tasks" />
       <Go to="/spaces/a1/tasks" />
       <Go to="/spaces/a1/mail?view=x" />
+      <Go to="/spaces/b2/mail" />
       <Go to="/" />
       <Go to={-1} />
     </>,
@@ -261,18 +262,6 @@ describe('EmbeddedApps', () => {
     expect(path()).toHaveTextContent('/spaces/a1/tasks/boards/b2')
   })
 
-  it("keeps Tasks' legacy path message as a replace", async () => {
-    renderAt('/spaces/a1/tasks')
-    await screen.findByTitle('Projects and tasks')
-
-    await reported(
-      { type: 'twake-tasks:path', path: '/embed/projects/p1/boards/b2' },
-      '/spaces/a1/tasks/boards/b2'
-    )
-    postFromFrame({ type: 'twake-tasks:path', path: '/embed/projects/p12' })
-    expect(path()).toHaveTextContent('/spaces/a1/tasks/boards/b2')
-  })
-
   it('keeps the address under the tab when a frame reports a path above its route', async () => {
     renderAt('/spaces/a1/tasks')
     await screen.findByTitle('Projects and tasks')
@@ -282,10 +271,6 @@ describe('EmbeddedApps', () => {
     )
 
     postFromFrame(embedPath('p1', '/../../../settings/api-tokens', false))
-    postFromFrame({
-      type: 'twake-tasks:path',
-      path: '/embed/projects/p1/../../settings'
-    })
     await act(() => Promise.resolve())
     expect(path()).toHaveTextContent('/spaces/a1/tasks/boards/b1')
   })
@@ -349,25 +334,6 @@ describe('EmbeddedApps', () => {
       )
     })
     expect(screen.getByTitle('Projects and tasks')).toBe(first)
-  })
-
-  it('replaces the frame of an app that cannot load another resource', async () => {
-    renderAt('/spaces/a1/tasks')
-    const first = await screen.findByTitle('Projects and tasks')
-    await reported(
-      { type: 'twake-tasks:path', path: '/embed/projects/p1/boards/b1' },
-      '/spaces/a1/tasks/boards/b1'
-    )
-
-    go('/spaces/b2/tasks')
-    await waitFor(() => {
-      expect(screen.getByTitle('Projects and tasks')).toHaveAttribute(
-        'src',
-        `${TASKS}/embed/projects/p2`
-      )
-    })
-    expect(first).not.toBeInTheDocument()
-    expect(screen.getAllByTitle('Projects and tasks')).toHaveLength(1)
   })
 
   it('replaces a frame that never spoke for another resource', async () => {
@@ -794,6 +760,39 @@ describe('EmbeddedApps', () => {
       const mail = await screen.findByTitle('Mail')
 
       go('/spaces/b2/tasks')
+      await waitFor(() => {
+        expect(screen.getByTitle('Mail')).toHaveAttribute(
+          'src',
+          `${MAIL}/embed/team-mailboxes/other%40acme`
+        )
+      })
+      expect(mail).not.toBeInTheDocument()
+      expect(screen.getAllByTitle('Mail')).toHaveLength(1)
+    })
+
+    it('replaces the frame of an app that reports its path through the bridge', async () => {
+      renderAt('/spaces/a1/mail')
+      const mail = await screen.findByTitle('Mail')
+      await waitFor(() => {
+        postFromFrame(
+          {
+            id: '1',
+            type: 'APPLY',
+            path: ['updateHistory'],
+            argumentList: [
+              {
+                type: 'RAW',
+                value: `${MAIL}/embed/team-mailboxes/roadmap%40acme/t/9`
+              }
+            ]
+          },
+          MAIL,
+          'Mail'
+        )
+        expect(path()).toHaveTextContent('/spaces/a1/mail/t/9')
+      })
+
+      go('/spaces/b2/mail')
       await waitFor(() => {
         expect(screen.getByTitle('Mail')).toHaveAttribute(
           'src',

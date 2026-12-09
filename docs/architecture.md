@@ -154,7 +154,7 @@ sequenceDiagram
 - An app draws its dialogs on its overlay, `<app>/embed/overlay.html`, an empty page of its own origin over the whole page.
 - The browser shows the system notifications an app asks for, since a frame cannot. A click opens the app at the resource.
 - Chat may take the whole page during a call (`fill-page`). Any app may ask to open a Meet room in the call window (`pip`): only rooms of `MEET_URL` open.
-- Mail still talks through cozy-external-bridge, and Tasks may send its older `twake-tasks:path`. The frontend accepts both.
+- Mail still talks through cozy-external-bridge, and the frontend accepts it.
 - Each app lists the origin of Twake Space in its `frame-ancestors`, and Twake Space lists the apps in its `frame-src`. [Deploying](deploy.md#runtime-configuration) lists the settings on both sides.
 
 ## The feed
