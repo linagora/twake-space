@@ -216,6 +216,13 @@ describe('activity events', () => {
     expect(await stored()).toEqual([])
   })
 
+  it('rejects an event dated ahead of the clock', async () => {
+    const time = new Date(Date.now() + 5 * 60_000).toISOString()
+
+    await expect(store(anEvent({ time }))).rejects.toThrow(RejectedEventError)
+    expect(await stored()).toEqual([])
+  })
+
   it('keeps an event on a resource no space has for notifications only', async () => {
     const event = anEvent()
     event.data.object = {

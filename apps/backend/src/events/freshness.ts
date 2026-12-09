@@ -1,6 +1,18 @@
 import { sql } from 'drizzle-orm'
 import type { Tx } from '../infra/db.ts'
+import { RejectedEventError } from './router.ts'
 import { lastChanges } from './schema.ts'
+
+const CLOCK_SKEW_MS = 60_000
+
+// A time ahead of the clock would hold back every change made until then.
+export function refuseAhead(at: Date | undefined) {
+  if (at !== undefined && at.getTime() > Date.now() + CLOCK_SKEW_MS) {
+    throw new RejectedEventError(
+      `dated ${at.toISOString()}, ahead of the clock`
+    )
+  }
+}
 
 // An email can be given to a new user later, so its marker only holds back older events.
 export const deletedUserKey = (uuid: string) => `user:${uuid}:deleted`
@@ -12,6 +24,7 @@ export async function fresh(
   at: Date | undefined,
   objects: string[]
 ): Promise<Set<string>> {
+  refuseAhead(at)
   const unique = [...new Set(objects)]
   if (at === undefined || unique.length === 0) return new Set(unique)
   const accepted = await tx
