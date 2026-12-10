@@ -95,10 +95,10 @@ const ldapRest = createLdapRestClient(config)
 const directory = metrics.timeLdapRest('directory', ldapRestDirectory(ldapRest))
 const routes: Routes = {
   activity: {
-    get: type =>
+    get: (type, event) =>
       resourceActivityRoutes.get(type) ??
       driveReplyRoutes.get(type) ??
-      activityRoute.get(type)
+      activityRoute.get(type, event)
   },
   platform: meetingOrganizations(
     {

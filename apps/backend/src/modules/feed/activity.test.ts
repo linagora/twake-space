@@ -73,8 +73,10 @@ function anEvent(overrides: Record<string, unknown> = {}): CloudEvent {
   }
 }
 
+const route = (type: string) => activityRoute.get(type, anEvent({ type }))
+
 function store(event: CloudEvent) {
-  const handler = activityRoute.get(event.type)
+  const handler = activityRoute.get(event.type, event)
   if (!handler) throw new Error(`no handler for ${event.type}`)
   return testDb.db.transaction(tx =>
     handler(event, tx, pino({ level: 'silent' }))
@@ -301,30 +303,36 @@ describe('activity events', () => {
   })
 
   it('makes no card from chat or provisioned events', () => {
-    expect(
-      activityRoute.get('com.twake.chat.message.posted.v1')
-    ).toBeUndefined()
-    expect(
-      activityRoute.get('com.twake.meet.space.provisioned.v1')
-    ).toBeUndefined()
-    expect(activityRoute.get('com.acme.drive.file.created.v1')).toBeUndefined()
+    expect(route('com.twake.chat.message.posted.v1')).toBeUndefined()
+    expect(route('com.twake.meet.space.provisioned.v1')).toBeUndefined()
+    expect(route('com.acme.drive.file.created.v1')).toBeUndefined()
   })
 
   it('makes no card from the drive replies', () => {
-    expect(
-      activityRoute.get('com.twake.drive.org_drive.ready.v1')
-    ).toBeUndefined()
-    expect(
-      activityRoute.get('com.twake.drive.org_drive.removed.v1')
-    ).toBeUndefined()
+    expect(route('com.twake.drive.org_drive.ready.v1')).toBeUndefined()
+    expect(route('com.twake.drive.org_drive.removed.v1')).toBeUndefined()
   })
 
   it('makes a drive card from the folder digest only', () => {
-    expect(activityRoute.get('com.twake.drive.folder.changed.v1')).toBeDefined()
-    expect(activityRoute.get('com.twake.drive.file.created.v1')).toBeUndefined()
-    expect(
-      activityRoute.get('com.twake.drive.sharing.member.added.v1')
-    ).toBeUndefined()
+    expect(route('com.twake.drive.folder.changed.v1')).toBeDefined()
+    expect(route('com.twake.drive.file.created.v1')).toBeUndefined()
+    expect(route('com.twake.drive.sharing.member.added.v1')).toBeUndefined()
+  })
+
+  it("makes no card from the calendar's user activity", () => {
+    const type = 'com.twake.calendar.event.created.v1'
+    const userActivity = anEvent({
+      type,
+      source: 'twake://calendar',
+      twakeorg: undefined,
+      data: {
+        path: 'calendars/home/cal/3e5a.ics',
+        calendar: 'calendars/home/cal'
+      }
+    })
+
+    expect(activityRoute.get(type, userActivity)).toBeUndefined()
+    expect(activityRoute.get(type, anEvent({ type }))).toBeDefined()
   })
 })
 

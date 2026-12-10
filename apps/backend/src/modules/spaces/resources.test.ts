@@ -461,8 +461,6 @@ describe('drive replies', () => {
   describe('after activity on the drive', () => {
     function activity(twakeorg = 'linagora') {
       const type = 'com.twake.drive.folder.changed.v1'
-      const handler = activityRoute.get(type)
-      if (!handler) throw new Error(`no handler for ${type}`)
       const event: CloudEvent = {
         specversion: '1.0',
         id: '01J9Z6K4X8M2Q7R5T3V1W0Y9AB',
@@ -479,6 +477,8 @@ describe('drive replies', () => {
           }
         }
       }
+      const handler = activityRoute.get(type, event)
+      if (!handler) throw new Error(`no handler for ${type}`)
       return testDb.db.transaction(tx =>
         handler(event, tx, pino({ level: 'silent' }))
       )

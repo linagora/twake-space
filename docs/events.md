@@ -351,7 +351,7 @@ Any other `com.twake.<app>.*` type is stored as a card for these apps:
 - meet -> `activities`
 - tasks -> `activities`
 
-Chat makes no card: its messages are already in Matrix. A chat type other than `space.provisioned` has no handler and is unrouted. The drive replies make no card either. Any other drive type, such as the `file.*` and `sharing.*` events Drive publishes for other apps, has no handler and is unrouted.
+Chat makes no card: its messages are already in Matrix. A chat type other than `space.provisioned` has no handler and is unrouted. The drive replies make no card either. Any other drive type, such as the `file.*` and `sharing.*` events Drive publishes for other apps, has no handler and is unrouted. The calendar's [user activity](https://github.com/linagora/twake-calendar-side-service/blob/0334161b6f28d0029c500a75de0529b0a2cd076c/docs/configuration/twake-activity.md), published for every event any user creates, shares `com.twake.calendar.event.created.v1` with the team calendar's activity. It carries `data.path`, has no handler and is unrouted.
 
 The CloudEvent fields the handler reads:
 
