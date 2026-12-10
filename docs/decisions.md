@@ -143,3 +143,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI, in a session with the agent, 2026-12-10.
 - Why: the side service publishes a user activity for every event any user creates, with the same type and routing key as the team calendar's activity, a `data.path` and no `object` ([contract](https://github.com/linagora/twake-calendar-side-service/blob/0334161b6f28d0029c500a75de0529b0a2cd076c/docs/configuration/twake-activity.md)). The card handler logged each one as a malformed event (Sentry, staging). Skipping it before deduplication keeps a `processed_events` row per user event out of the table.
 - Scope: the backend.
+
+## 2026-12-10, [UX] A meeting held elsewhere opens in a new tab
+
+- Decision: when an app asks for the call window (`twake-embed:pip`) with a link that is not a room of this Meet, or when no Meet is configured, TwakeSpace opens the link in a new tab, as long as it is an `http` or `https` address. A room of this Meet still opens in the call window.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the app hands the link over and leaves it alone, so a link TwakeSpace dropped made "Join the video conference" do nothing in Calendar ([linagora/twake-calendar-frontend#2236](https://github.com/linagora/twake-calendar-frontend/issues/2236)).
+- Scope: the frontend.

@@ -29,7 +29,7 @@ import {
   parseEmbedPath,
   type EmbedPath
 } from '@/application/embeddedApps'
-import { meetRoomUrl } from '@/application/meet'
+import { meetRoomUrl, webAddress } from '@/application/meet'
 import { EmbedFrame } from '@/ds/EmbedFrame'
 import { FloatingWindow, type WindowBody } from '@/ds/FloatingWindow'
 import { useCall } from '@/ui/call/CallContext'
@@ -95,7 +95,8 @@ async function signInOnce(
 //   page TwakeSpace shows, which stays usable. On its own tab the frame
 //   stays in place: the room shows beside the call,
 // - its call window for a Meet room the app holds a link to
-//   (`twake-embed:pip`): a room of this Meet only, anything else is dropped.
+//   (`twake-embed:pip`): a room of this Meet only, any other web address
+//   opens in a new tab.
 // The frame's `src` is set once: the host moves it with messages.
 export function EmbeddedAppFrame({
   app,
@@ -271,7 +272,14 @@ export function EmbeddedAppFrame({
         if (message?.type === 'twake-embed:pip') {
           const room =
             meetUrl === null ? null : meetRoomUrl(message.url, meetUrl)
-          if (room !== null) join({ url: room })
+          if (room !== null) {
+            join({ url: room })
+            return
+          }
+          const address = webAddress(message.url)
+          if (address !== null) {
+            window.open(address, '_blank', 'noopener,noreferrer')
+          }
           return
         }
         const path = parseEmbedPath(event.data, embedPath)

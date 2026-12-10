@@ -11,3 +11,13 @@ export function meetRoomUrl(text: string, meetUrl: string): string | null {
   const parts = SLUG.exec(code)
   return parts ? `${base}/${parts.slice(1).join('-')}` : null
 }
+
+// The web address a text holds, null for anything a new tab must not open.
+export function webAddress(text: string): string | null {
+  try {
+    const { protocol, href } = new URL(text.trim())
+    return protocol === 'https:' || protocol === 'http:' ? href : null
+  } catch {
+    return null
+  }
+}
