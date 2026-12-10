@@ -82,7 +82,7 @@ flowchart LR
   handler -- other error --> retry[held unacknowledged, retried]
 ```
 
-- The `activity` exchange carries CloudEvents. They route by `type` (for example `com.twake.drive.file.created.v1`) and dedupe on `source` and `id`.
+- The `activity` exchange carries CloudEvents. They route by `type` (for example `com.twake.drive.folder.changed.v1`) and dedupe on `source` and `id`.
 - The platform exchanges carry plain JSON. Those messages route by their routing key (for example `twake.space.created`) and dedupe on their message id.
 - A handler gets the event, a transaction and a logger. The dedupe row and the handler's writes commit together.
 - Throw `MalformedEventError` (or use `parseOrDrop`) for an event that can never be processed. Throw `RejectedEventError` for a well-formed event that contradicts the copy, so someone can look at it in the dead letter queue. Throw `NotYetKnownError` when the event needs a space or member that a late platform event may still bring. Any other error leaves the message unacknowledged, and it is retried after a growing delay.

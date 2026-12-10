@@ -129,3 +129,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the copy applies a change only if no later one is recorded for the same object, so an event dated in 2099 held back every removal, from an event, the API or the nightly reconciliation. Shown on dev on 2026-12-09 with a forged `twake.space.member.added`, which also arrived through an exchange that is not `space`.
 - Scope: the backend.
+
+## 2026-12-10, [Architecture] Drive makes a card only from its folder digest
+
+- Decision: of Drive's activity types, only `com.twake.drive.folder.changed.v1` makes a feed card. Every other `com.twake.drive.*` type, apart from the drive replies, has no handler and is dropped as unrouted. Space adapts on its side instead of asking Drive to rename its events.
+- Decided by: Khaled FERJANI, in a session with the agent, 2026-12-10.
+- Why: Drive publishes `com.twake.drive.file.*.v1` and `com.twake.drive.sharing.*.v1` for the Docs side service, with a file record as `data` and no `object`, so the card handler logged each one as a malformed event (Sentry, dev). Space takes Drive activity from the folder digest since [ADR 010](https://github.com/linagora/cozy-stack/blob/a7b1151c607afdd770f4e4d998db71070ba7e49e/docs/adr/010-adr-drive-activity-digest.md).
+- Scope: the backend.

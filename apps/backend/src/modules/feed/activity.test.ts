@@ -55,7 +55,7 @@ function anEvent(overrides: Record<string, unknown> = {}): CloudEvent {
     specversion: '1.0',
     id: '01J9Z6K4X8M2Q7R5T3V1W0Y9AB',
     source: 'twake://drive',
-    type: 'com.twake.drive.file.created.v1',
+    type: 'com.twake.drive.folder.changed.v1',
     time: '2026-10-05T09:14:22Z',
     twakeorg: 'linagora',
     twakeactorid: ALICE,
@@ -108,7 +108,7 @@ describe('activity events', () => {
         eventId: '01J9Z6K4X8M2Q7R5T3V1W0Y9AB',
         organizationId: 'linagora',
         spaceId: SPACE_ID,
-        type: 'com.twake.drive.file.created.v1',
+        type: 'com.twake.drive.folder.changed.v1',
         category: 'files',
         actor: { type: 'user', id: ALICE, email: 'alice@linagora.com' },
         objectType: 'file',
@@ -318,6 +318,14 @@ describe('activity events', () => {
       activityRoute.get('com.twake.drive.org_drive.removed.v1')
     ).toBeUndefined()
   })
+
+  it('makes a drive card from the folder digest only', () => {
+    expect(activityRoute.get('com.twake.drive.folder.changed.v1')).toBeDefined()
+    expect(activityRoute.get('com.twake.drive.file.created.v1')).toBeUndefined()
+    expect(
+      activityRoute.get('com.twake.drive.sharing.member.added.v1')
+    ).toBeUndefined()
+  })
 })
 
 describe('notifications', () => {
@@ -494,12 +502,14 @@ describe('feed cards', () => {
       .from(feedCards)
       .innerJoin(activityEvents, eq(activityEvents.id, feedCards.latestEventId))
 
+  const mail = (overrides: Record<string, unknown> = {}) =>
+    anEvent({ type: 'com.twake.mail.message.received.v1', ...overrides })
+
   it('makes one card for an object, kept in place and showing its latest event', async () => {
-    await store(anEvent())
+    await store(mail())
     await store(
-      anEvent({
+      mail({
         id: 'renamed',
-        type: 'com.twake.drive.file.updated.v1',
         time: '2026-10-05T10:00:00Z'
       })
     )
@@ -507,7 +517,7 @@ describe('feed cards', () => {
     expect(await cards()).toEqual([
       {
         objectId: 'f1',
-        category: 'files',
+        category: 'messages',
         time: new Date('2026-10-05T09:14:22Z'),
         latest: 'renamed'
       }
@@ -515,8 +525,8 @@ describe('feed cards', () => {
   })
 
   it('keeps the latest event when an older one arrives late, and moves the card to it', async () => {
-    await store(anEvent())
-    await store(anEvent({ id: 'older', time: '2026-10-04T08:00:00Z' }))
+    await store(mail())
+    await store(mail({ id: 'older', time: '2026-10-04T08:00:00Z' }))
 
     expect(await cards()).toMatchObject([
       {
