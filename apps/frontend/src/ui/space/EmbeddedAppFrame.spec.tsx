@@ -432,17 +432,32 @@ describe('EmbeddedAppFrame', () => {
       expect(screen.getByTestId('call')).toHaveTextContent(room)
     })
 
-    it('drops anything that is not a room of this Meet', async () => {
+    it('opens a meeting held elsewhere in a new tab', async () => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
       await renderFrame()
-      postFromFrame({ type: 'twake-embed:pip', url: 'https://evil.test/x' })
-      postFromFrame({ type: 'twake-embed:pip', url: room }, 'https://evil.test')
-      postFromFrame({ type: 'twake-embed:pip', url: 'javascript:alert(1)' })
+      postFromFrame({ type: 'twake-embed:pip', url: 'https://visio.test/x' })
+      expect(open).toHaveBeenCalledWith(
+        'https://visio.test/x',
+        '_blank',
+        'noopener,noreferrer'
+      )
       expect(screen.getByTestId('call')).toHaveTextContent('')
     })
 
-    it('opens nothing without a Meet', async () => {
+    it('opens a room in a new tab without a Meet', async () => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
       await renderFrame(fakeSession(), null)
       postFromFrame({ type: 'twake-embed:pip', url: room })
+      expect(open).toHaveBeenCalledWith(room, '_blank', 'noopener,noreferrer')
+      expect(screen.getByTestId('call')).toHaveTextContent('')
+    })
+
+    it('drops what is not a web address, or comes from elsewhere', async () => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      await renderFrame()
+      postFromFrame({ type: 'twake-embed:pip', url: room }, 'https://evil.test')
+      postFromFrame({ type: 'twake-embed:pip', url: 'javascript:alert(1)' })
+      expect(open).not.toHaveBeenCalled()
       expect(screen.getByTestId('call')).toHaveTextContent('')
     })
   })
