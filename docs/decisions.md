@@ -136,3 +136,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI, in a session with the agent, 2026-12-10.
 - Why: Drive publishes `com.twake.drive.file.*.v1` and `com.twake.drive.sharing.*.v1` for the Docs side service, with a file record as `data` and no `object`, so the card handler logged each one as a malformed event (Sentry, dev). Space takes Drive activity from the folder digest since [ADR 010](https://github.com/linagora/cozy-stack/blob/a7b1151c607afdd770f4e4d998db71070ba7e49e/docs/adr/010-adr-drive-activity-digest.md).
 - Scope: the backend.
+
+## 2026-12-10, [Architecture] The calendar's user activity makes no card
+
+- Decision: a `com.twake.calendar.*` CloudEvent whose `data` has a `path` is the calendar's user activity and has no handler: it is unrouted, before deduplication. Routes now see the event as well as its type. Space tells the two apart by content, as the calendar side service asks, instead of asking it for another type.
+- Decided by: Khaled FERJANI, in a session with the agent, 2026-12-10.
+- Why: the side service publishes a user activity for every event any user creates, with the same type and routing key as the team calendar's activity, a `data.path` and no `object` ([contract](https://github.com/linagora/twake-calendar-side-service/blob/0334161b6f28d0029c500a75de0529b0a2cd076c/docs/configuration/twake-activity.md)). The card handler logged each one as a malformed event (Sentry, staging). Skipping it before deduplication keeps a `processed_events` row per user event out of the table.
+- Scope: the backend.

@@ -387,14 +387,16 @@ export async function forgetActor(
 }
 
 export const activityRoute = {
-  get(type: string): Handler<CloudEvent> | undefined {
+  get(type: string, event: CloudEvent): Handler<CloudEvent> | undefined {
     const app = /^com\.twake\.([a-z]+)\./.exec(type)?.[1]
     // Drive's other events, such as its file events, are for other apps
-    // and carry no object.
+    // and carry no object. The calendar's user activity shares its type with
+    // the team calendar's; only it carries a path.
     if (
       !app ||
       type.includes('.space.provisioned.') ||
-      (app === 'drive' && type !== FOLDER_DIGEST)
+      (app === 'drive' && type !== FOLDER_DIGEST) ||
+      (app === 'calendar' && 'path' in event.data)
     ) {
       return undefined
     }

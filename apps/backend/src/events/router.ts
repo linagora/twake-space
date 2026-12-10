@@ -48,13 +48,11 @@ export function parseOrDrop<T extends z.ZodType>(
   return result.data
 }
 
-interface Lookup<H> {
-  get(key: string): H | undefined
-}
-
 export interface Routes {
-  activity: Lookup<Handler<CloudEvent>>
-  platform: Lookup<Handler<PlatformEvent>>
+  activity: {
+    get(type: string, event: CloudEvent): Handler<CloudEvent> | undefined
+  }
+  platform: { get(key: string): Handler<PlatformEvent> | undefined }
 }
 
 export interface IncomingMessage {
@@ -155,7 +153,7 @@ export function createMessageHandler(deps: {
     message.exchange === ACTIVITY_EXCHANGE
       ? dispatch(message, parseCloudEvent(message.body), event => ({
           key: event.type,
-          handler: routes.activity.get(event.type),
+          handler: routes.activity.get(event.type, event),
           dedupeKey: { source: event.source, id: event.id }
         }))
       : dispatch(message, parsePlatformEvent(message), event => ({
