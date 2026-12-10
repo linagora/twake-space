@@ -105,6 +105,18 @@ describe('createMessageHandler', () => {
     expect(activity).not.toHaveBeenCalled()
   })
 
+  it('ignores a message of another service on the activity exchange', async () => {
+    const { handle, activity } = setup()
+    const message = {
+      exchange: 'activity',
+      routingKey: 'sso.activity',
+      body: { hello: 'world' }
+    }
+
+    expect(await handle(message)).toBe('unrouted')
+    expect(activity).not.toHaveBeenCalled()
+  })
+
   it('routes a platform event by routing key and dedupes on message id', async () => {
     const { handle, platform, activity, dedupe } = setup()
 
