@@ -389,10 +389,12 @@ export async function forgetActor(
 export const activityRoute = {
   get(type: string): Handler<CloudEvent> | undefined {
     const app = /^com\.twake\.([a-z]+)\./.exec(type)?.[1]
+    // Drive's other events, such as its file events, are for other apps
+    // and carry no object.
     if (
       !app ||
       type.includes('.space.provisioned.') ||
-      type.includes('.org_drive.')
+      (app === 'drive' && type !== FOLDER_DIGEST)
     ) {
       return undefined
     }

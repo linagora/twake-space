@@ -355,19 +355,19 @@ A feed item:
   "id": "<uuid>",
   "kind": "card",
   "category": "files",
-  "time": "2026-10-05T09:00:00.000Z",
+  "time": "2026-10-05T10:00:00.000Z",
   "updatedAt": "2026-10-05T10:00:00.000Z",
-  "type": "com.twake.drive.file.updated.v1",
+  "type": "com.twake.drive.folder.changed.v1",
   "actor": { "type": "user", "id": "<uuid>", "name": "Alice Martin" },
   "object": {
-    "type": "file",
+    "type": "folder",
     "id": "<id>",
-    "title": "Roadmap.odt",
+    "title": "Roadmap",
     "container": { "kind": "drive", "id": "<id>" }
   },
-  "preview": "First draft",
+  "preview": null,
   "state": {},
-  "files": null,
+  "files": { "created": 1, "updated": 2, "deleted": 0, "samples": ["Roadmap.odt", "Budget.xlsx"] },
   "reactions": [{ "key": "👍", "userIds": ["<uuid>"] }]
 }
 ```

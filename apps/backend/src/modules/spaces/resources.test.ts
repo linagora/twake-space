@@ -460,7 +460,7 @@ describe('drive replies', () => {
 
   describe('after activity on the drive', () => {
     function activity(twakeorg = 'linagora') {
-      const type = 'com.twake.drive.file.created.v1'
+      const type = 'com.twake.drive.folder.changed.v1'
       const handler = activityRoute.get(type)
       if (!handler) throw new Error(`no handler for ${type}`)
       const event: CloudEvent = {

@@ -346,12 +346,12 @@ Drive answers each `drive.org_drive.ensure` command for a space with a reply on 
 Any other `com.twake.<app>.*` type is stored as a card for these apps:
 
 - mail -> `messages`
-- drive -> `files`
+- drive -> `files`, from `com.twake.drive.folder.changed.v1` only
 - calendar -> `events`
 - meet -> `activities`
 - tasks -> `activities`
 
-Chat makes no card: its messages are already in Matrix. A chat type other than `space.provisioned` has no handler and is unrouted. The drive replies make no card either.
+Chat makes no card: its messages are already in Matrix. A chat type other than `space.provisioned` has no handler and is unrouted. The drive replies make no card either. Any other drive type, such as the `file.*` and `sharing.*` events Drive publishes for other apps, has no handler and is unrouted.
 
 The CloudEvent fields the handler reads:
 
