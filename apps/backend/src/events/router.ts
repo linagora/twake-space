@@ -88,6 +88,16 @@ export function createMessageHandler(deps: {
       exchange: message.exchange,
       routingKey: message.routingKey
     }
+    // Other services publish their own messages on the activity exchange, and
+    // the activity queue binds every key.
+    if (
+      !parsed.ok &&
+      message.exchange === ACTIVITY_EXCHANGE &&
+      !message.routingKey.startsWith('com.twake.')
+    ) {
+      logger.debug(context, 'no handler for event')
+      return 'unrouted'
+    }
     if (!parsed.ok) {
       logger.error(
         { ...context, error: parsed.error },
