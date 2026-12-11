@@ -1,8 +1,10 @@
 import { genReqId } from '@linagora/twake-node-telemetry'
 import Fastify, {
   LogController,
+  type FastifyInstance,
   type FastifyReply,
-  type FastifyRequest
+  type FastifyRequest,
+  type RawServerDefault
 } from 'fastify'
 import type { Logger } from 'pino'
 
@@ -35,8 +37,8 @@ export function createServer(deps: {
   logger: Logger
   isReady: () => Promise<boolean>
   isAlive?: () => boolean
-}) {
-  const app = Fastify({
+}): FastifyInstance {
+  const app = Fastify<RawServerDefault>({
     loggerInstance: deps.logger.child(
       {},
       {

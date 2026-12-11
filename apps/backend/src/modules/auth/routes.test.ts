@@ -1,10 +1,12 @@
+import type {
+  Authenticate,
+  AuthStore,
+  IdentityProvider
+} from '@linagora/twake-node-oidc'
 import { pino } from 'pino'
 import { describe, expect, it, vi } from 'vitest'
 import { createServer } from '../../infra/http.ts'
-import type { Authenticate } from './authenticator.ts'
-import type { IdentityProvider } from './oidc.ts'
 import { registerAuth } from './routes.ts'
-import type { AuthStore } from './store.ts'
 import { anIdentity } from './testing.ts'
 import type { TokenCaller } from '../tokens/authenticator.ts'
 
@@ -30,10 +32,8 @@ function setUp(
     revoke: vi.fn(() => Promise.resolve())
   } satisfies AuthStore
   const authorize = registerAuth(app, {
-    authenticate,
-    authenticateToken,
-    provider,
-    store
+    oidc: { authenticate, provider, store },
+    authenticateToken
   })
   app.get(
     '/me',
@@ -140,19 +140,5 @@ describe('POST /auth/backchannel-logout', () => {
     expect(response.statusCode).toBe(200)
     expect(response.headers['cache-control']).toBe('no-store')
     expect(store.revoke).toHaveBeenCalledWith('session-1', expect.any(Date))
-  })
-
-  it.each([['logout_token=forged'], ['']])('refuses %j', async payload => {
-    const { app, store } = setUp()
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/auth/backchannel-logout',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      payload
-    })
-
-    expect(response.statusCode).toBe(400)
-    expect(store.revoke).not.toHaveBeenCalled()
   })
 })

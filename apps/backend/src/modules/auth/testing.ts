@@ -1,6 +1,10 @@
+import type { Identity } from '@linagora/twake-node-oidc'
+import {
+  fakeOidc,
+  anIdentity as libraryIdentity
+} from '@linagora/twake-node-oidc/testing'
 import type { HttpServer } from '../../infra/http.ts'
 import type { TokenCaller } from '../tokens/authenticator.ts'
-import type { Identity } from './oidc.ts'
 import { registerAuth, type Authorize } from './routes.ts'
 
 export function fakeAuth(
@@ -8,25 +12,17 @@ export function fakeAuth(
   identityOf: (token: string) => Identity | null,
   tokenOf: (token: string) => TokenCaller | null = () => null
 ): Authorize {
-  const unused = () => Promise.reject(new Error('not used in this test'))
   return registerAuth(app, {
-    authenticate: token => Promise.resolve(identityOf(token)),
-    authenticateToken: token => Promise.resolve(tokenOf(token)),
-    provider: { identify: unused, verifyLogoutToken: unused },
-    store: { isRevoked: unused, revoke: unused }
+    oidc: fakeOidc(identityOf),
+    authenticateToken: token => Promise.resolve(tokenOf(token))
   })
 }
 
 export function anIdentity(overrides: Partial<Identity> = {}): Identity {
-  return {
-    subject: 'alice@example.com',
+  return libraryIdentity({
     userId: '8f14e45f-ceea-467a-9575-1d1c2b0c4b2e',
-    email: 'alice@example.com',
-    sessionId: 'session-1',
-    expiresAt: new Date(Date.now() + 300_000),
-    organizationId: 'org-1',
     ...overrides
-  }
+  })
 }
 
 export function aTokenCaller(

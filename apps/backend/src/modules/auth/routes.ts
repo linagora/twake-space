@@ -1,20 +1,18 @@
+import type { Identity, Oidc } from '@linagora/twake-node-oidc'
+import { bearerToken, registerOidc } from '@linagora/twake-node-oidc/fastify'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { z } from 'zod'
 import type { HttpServer } from '../../infra/http.ts'
 import {
   API_TOKEN_PREFIX,
   type Scope,
   type TokenCaller
 } from '../tokens/authenticator.ts'
-import { GateFullError, type Authenticate } from './authenticator.ts'
 import {
   DEFAULT_LIMITS,
   fixedWindows,
   type Limiter,
   type Limits
 } from './limits.ts'
-import type { Identity, IdentityProvider } from './oidc.ts'
-import type { AuthStore } from './store.ts'
 
 export type SessionCaller = Identity & {
   kind: 'session'
@@ -27,11 +25,6 @@ declare module 'fastify' {
     caller: Caller | null
   }
 }
-
-// Longer than any access token issued in the revoked session can live.
-const REVOCATION_TTL_MS = 24 * 60 * 60 * 1000
-
-const logoutBody = z.object({ logout_token: z.string().min(1) })
 
 function unauthorized(reply: FastifyReply, error: string | null) {
   return reply
@@ -52,10 +45,8 @@ export type Authorize = (scope?: Scope | 'any') => PreHandler
 export function registerAuth(
   app: HttpServer,
   deps: {
-    authenticate: Authenticate
+    oidc: Oidc
     authenticateToken: (token: string) => Promise<TokenCaller | null>
-    provider: IdentityProvider
-    store: AuthStore
     limiter?: Limiter
     limits?: Limits
   }
@@ -63,33 +54,24 @@ export function registerAuth(
   const limiter = deps.limiter ?? fixedWindows()
   const limits = deps.limits ?? DEFAULT_LIMITS
   app.decorateRequest('caller', null)
-  app.addContentTypeParser(
-    'application/x-www-form-urlencoded',
-    { parseAs: 'string' },
-    (_request, body, done) => {
-      done(null, Object.fromEntries(new URLSearchParams(body as string)))
-    }
-  )
+  const requireIdentity = registerOidc(app, deps.oidc)
 
   const authorize: Authorize = scope => async (request, reply) => {
-    const [scheme, token] = request.headers.authorization?.split(' ') ?? []
-    if (scheme?.toLowerCase() !== 'bearer' || !token) {
-      return unauthorized(reply, null)
-    }
-
+    const token = bearerToken(request)
     let identity: Identity | TokenCaller | null
-    try {
-      identity = token.startsWith(API_TOKEN_PREFIX)
-        ? await deps.authenticateToken(token)
-        : await deps.authenticate(token)
-    } catch (error) {
-      // A full gate means a flood of made-up tokens: not one error report each.
-      if (error instanceof GateFullError) {
-        request.log.warn('too many new tokens waiting for a check')
-      } else request.log.error({ err: error }, 'access token check failed')
-      return reply.code(503).send({ error: 'unavailable' })
+    if (token?.startsWith(API_TOKEN_PREFIX)) {
+      try {
+        identity = await deps.authenticateToken(token)
+      } catch (error) {
+        request.log.error({ err: error }, 'access token check failed')
+        return reply.code(503).send({ error: 'unavailable' })
+      }
+      if (!identity) return unauthorized(reply, 'invalid_token')
+    } else {
+      await requireIdentity(request, reply)
+      if (!request.identity) return reply
+      identity = request.identity
     }
-    if (!identity) return unauthorized(reply, 'invalid_token')
 
     if ('kind' in identity) {
       if (!scope || (scope !== 'any' && !identity.scopes.includes(scope))) {
@@ -122,21 +104,6 @@ export function registerAuth(
       .header('retry-after', Math.ceil(waitMs / 1000))
       .send({ error: 'rate_limited' })
   }
-
-  app.post('/auth/backchannel-logout', async (request, reply) => {
-    reply.header('cache-control', 'no-store')
-    const body = logoutBody.safeParse(request.body)
-    if (!body.success) return reply.code(400).send({ error: 'invalid_request' })
-    let sessionId: string
-    try {
-      sessionId = await deps.provider.verifyLogoutToken(body.data.logout_token)
-    } catch (error) {
-      request.log.warn({ err: error }, 'logout token refused')
-      return reply.code(400).send({ error: 'invalid_request' })
-    }
-    await deps.store.revoke(sessionId, new Date(Date.now() + REVOCATION_TTL_MS))
-    return reply.code(200).send()
-  })
 
   return authorize
 }

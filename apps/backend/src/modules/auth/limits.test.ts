@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { fakeOidc } from '@linagora/twake-node-oidc/testing'
 import { pino } from 'pino'
 import type { RedisClientType } from 'redis'
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -79,14 +80,10 @@ function setUp() {
     logger: pino({ level: 'silent' }),
     isReady: () => Promise.resolve(true)
   })
-  const unused = () => Promise.reject(new Error('not used in this test'))
   const authorize = registerAuth(app, {
-    authenticate: token =>
-      Promise.resolve(anIdentity({ userId: token, sessionId: token })),
+    oidc: fakeOidc(token => anIdentity({ userId: token, sessionId: token })),
     authenticateToken: token =>
       Promise.resolve(aTokenCaller({ tokenId: token, scopes: ['space:read'] })),
-    provider: { identify: unused, verifyLogoutToken: unused },
-    store: { isRevoked: unused, revoke: unused },
     limiter: fixedWindows(() => 0),
     limits: { ...DEFAULT_LIMITS, any: perMinute(3), feedPost: perMinute(2) }
   })

@@ -1,14 +1,12 @@
+import type { AuthStore } from '@linagora/twake-node-oidc'
 import { eq, inArray, lt, sql } from 'drizzle-orm'
 import type { Logger } from 'pino'
 import type { Db } from '../../infra/db.ts'
 import { tellRevoked } from '../live/notify.ts'
 import { oidcRevokedSessions } from './schema.ts'
 
-export interface AuthStore {
-  isRevoked: (sessionId: string) => Promise<boolean>
-  revoke: (sessionId: string, until: Date) => Promise<void>
-}
-
+// Not the library's drizzleAuthStore: each replica closes the session's live
+// streams on revoke, and the check every request runs is a prepared statement.
 export function postgresAuthStore(db: Db): AuthStore {
   // Every request with a session runs it: drizzle builds its SQL once.
   const revoked = db
