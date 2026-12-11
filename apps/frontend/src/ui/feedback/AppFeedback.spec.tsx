@@ -1,10 +1,27 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import type { TwakeBarProps } from '@linagora/twake-bar'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { FeedbackService } from '@/application/feedback'
 import type { Space } from '@/application/spaces'
+import { fakeSession, fakeUser } from '@/testing/fakeSession'
 import { fakeSpaces } from '@/testing/fakeSpaces'
 import { renderRoute } from '@/testing/renderWithProviders'
+
+vi.mock('@linagora/twake-sdk', () => ({
+  createSdk: () => ({ status: 'ready' })
+}))
+
+vi.mock('@linagora/twake-bar', () => ({
+  TWAKE_BAR_HEIGHT: '3rem',
+  SdkProvider: ({ children }: { children: ReactNode }): ReactNode => children,
+  TwakeBar: ({ slots }: TwakeBarProps): ReactElement => (
+    <header role="banner">{slots?.right}</header>
+  )
+}))
+
+const withBar = () => fakeSession(() => Promise.resolve(fakeUser('id-token')))
 
 function fakeFeedback(enabled = true): FeedbackService & {
   detach: ReturnType<typeof vi.fn>
@@ -41,14 +58,12 @@ const space: Space = {
 }
 
 describe('feedback button', () => {
-  it('is shown by the shell, attached with translated labels, and detached with it', async () => {
+  it('is in the platform bar, attached with translated labels, and detached with it', async () => {
     const feedback = fakeFeedback()
-    renderRoute('/', { feedback, lang: 'fr' })
-    await screen.findByRole('navigation')
+    renderRoute('/', { feedback, lang: 'fr', session: withBar() })
 
-    expect(
-      await screen.findByTestId('twake-feedback-button')
-    ).toBeInTheDocument()
+    const bar = within(await screen.findByRole('banner'))
+    expect(bar.getByTestId('twake-feedback-button')).toBeInTheDocument()
     expect(feedback.setColorScheme).toHaveBeenCalled()
     await waitFor(() => {
       expect(feedback.attach).toHaveBeenLastCalledWith(
@@ -63,25 +78,17 @@ describe('feedback button', () => {
     expect(feedback.detach).toHaveBeenCalled()
   })
 
-  it('is outside the page an app dialog makes inert', async () => {
-    const { container } = renderRoute('/', { feedback: fakeFeedback() })
-
-    const button = await screen.findByTestId('twake-feedback-button')
-
-    expect(container.contains(button)).toBe(false)
-  })
-
   it('shows nothing without a feedback service', async () => {
-    renderRoute('/')
-    await screen.findByRole('navigation')
+    renderRoute('/', { session: withBar() })
+    await screen.findByRole('banner')
 
     expect(screen.queryByTestId('twake-feedback-button')).toBeNull()
   })
 
   it('shows nothing when feedback is off', async () => {
     const feedback = fakeFeedback(false)
-    renderRoute('/', { feedback })
-    await screen.findByRole('navigation')
+    renderRoute('/', { feedback, session: withBar() })
+    await screen.findByRole('banner')
 
     expect(screen.queryByTestId('twake-feedback-button')).toBeNull()
     expect(feedback.attach).not.toHaveBeenCalled()

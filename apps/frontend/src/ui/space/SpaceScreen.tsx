@@ -9,7 +9,14 @@ import {
   Typography,
   useBreakpoints
 } from '@linagora/twake-mui'
-import { useEffect, useLayoutEffect, useRef, type ReactElement } from 'react'
+import {
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactElement
+} from 'react'
+import { createPortal } from 'react-dom'
 import {
   Navigate,
   Link as RouterLink,
@@ -28,6 +35,7 @@ import {
   CompactSpaceHeader,
   LoadingRows,
   Page,
+  PageSearch,
   PinnedSpaceHeader,
   SpaceHeader,
   TabPanel
@@ -36,6 +44,7 @@ import { useAssistant } from '@/ui/assistant/AssistantPanel'
 import { useSpaceTabTag } from '@/ui/feedback/useSpaceTabTag'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { LoadFailure } from '@/ui/shell/LoadFailure'
+import { BarSearchSlot } from '@/ui/shell/PlatformBar'
 import { useBadges } from '@/ui/space/Badges'
 import { useAppUrls } from '@/ui/space/useAppUrls'
 import { FeedPanel } from '@/ui/space/FeedPanel'
@@ -79,6 +88,7 @@ export function SpaceScreen(): ReactElement {
   const assistant = useAssistant()
   const narrow = useNarrowScreen()
   const scrolls = useFramedScroll()
+  const barSearch = narrow ? null : use(BarSearchSlot)
   const filled = fillPage.space === spaceId
   useLayoutEffect(() => leave, [spaceId, leave])
   useLayoutEffect(() => {
@@ -162,6 +172,8 @@ export function SpaceScreen(): ReactElement {
       ? 'space.chatOff'
       : 'space.chatAndMailOff'
 
+  const search = <FeedSearch key={spaceId} space={space.data} />
+
   // The children keep their places whether the tab has the page or not, so
   // that the panel is not mounted again
   return (
@@ -169,8 +181,9 @@ export function SpaceScreen(): ReactElement {
       fill={!framed}
       compact={filled}
       folded={folded}
-      head={<FeedSearch key={spaceId} space={space.data} />}
+      head={barSearch ? undefined : <PageSearch>{search}</PageSearch>}
     >
+      {barSearch && createPortal(search, barSearch)}
       {filled ? (
         <CompactSpaceHeader
           back={

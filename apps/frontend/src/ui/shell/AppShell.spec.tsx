@@ -16,9 +16,11 @@ vi.mock('@linagora/twake-sdk', () => ({ createSdk }))
 vi.mock('@linagora/twake-bar', () => ({
   TWAKE_BAR_HEIGHT: '3rem',
   SdkProvider: ({ children }: { children: ReactNode }): ReactNode => children,
-  TwakeBar: ({ app, onLogOut }: TwakeBarProps): ReactElement => (
+  TwakeBar: ({ app, onLogOut, slots }: TwakeBarProps): ReactElement => (
     <header role="banner">
       {app.name}
+      {slots?.search}
+      {slots?.right}
       <button onClick={onLogOut}>Log out</button>
     </header>
   )
@@ -117,6 +119,32 @@ describe('AppShell', () => {
       expect(session.signOut).toHaveBeenCalled()
     }
   )
+
+  it("puts the space's search in the platform bar", async () => {
+    const session = fakeSession(() => Promise.resolve(fakeUser('id-token')))
+    const service = spaces()
+    vi.mocked(service.get).mockResolvedValue(
+      detail('space-1', 'Design', 'design@acme')
+    )
+    renderRoute('/spaces/space-1/feed', { session, spaces: service })
+
+    const bar = within(await screen.findByRole('banner'))
+    expect(
+      await bar.findByRole('combobox', { name: 'Search' })
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('combobox', { name: 'Search' })).toHaveLength(1)
+  })
+
+  it('keeps the search in the page without a platform bar', async () => {
+    const service = spaces()
+    vi.mocked(service.get).mockResolvedValue(
+      detail('space-1', 'Design', 'design@acme')
+    )
+    renderRoute('/spaces/space-1/feed', { spaces: service })
+
+    const search = await screen.findByRole('combobox', { name: 'Search' })
+    expect(search.closest('main')).not.toBe(null)
+  })
 
   it('shows no platform bar when the SSO did not name the platform', async () => {
     renderRoute('/', { spaces: spaces() })
@@ -272,6 +300,18 @@ describe('AppShell', () => {
     beforeEach(stubPhoneScreen)
     afterEach(() => {
       vi.unstubAllGlobals()
+    })
+
+    it('keeps the space search in the page, out of the platform bar', async () => {
+      const session = fakeSession(() => Promise.resolve(fakeUser('id-token')))
+      const service = spaces()
+      vi.mocked(service.get).mockResolvedValue(
+        detail('space-1', 'Design', 'design@acme')
+      )
+      renderRoute('/spaces/space-1/feed', { session, spaces: service })
+
+      const search = await screen.findByRole('combobox', { name: 'Search' })
+      expect(search.closest('main')).not.toBe(null)
     })
 
     it('keeps the navigation in a menu that the menu button opens', async () => {

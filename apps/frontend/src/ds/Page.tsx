@@ -121,6 +121,15 @@ export function PageSearch({
   )
 }
 
+// Left empty: a page portals its search into it
+export function BarSearch({
+  ref
+}: {
+  ref: (el: HTMLElement | null) => void
+}): ReactElement {
+  return <Box ref={ref} sx={{ maxWidth: 834, mx: 2 }} />
+}
+
 // `label` names the panel when its tab is not shown, on a page given to it
 export function TabPanel({
   tab,
