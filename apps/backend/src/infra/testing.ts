@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { migrateDb } from '@linagora/twake-node-server/postgres'
 import postgres from 'postgres'
-import { createDb, migrateDb, type Db } from './db.ts'
+import { createDb, migrationsFolder, type Db } from './db.ts'
 
 const SERVER_URL =
   process.env.TEST_DATABASE_URL ??
@@ -21,7 +22,7 @@ export async function createTestDb({ migrated = true } = {}): Promise<TestDb> {
   const url = new URL(SERVER_URL)
   url.pathname = `/${name}`
   const { sql, db } = createDb(url.toString())
-  if (migrated) await migrateDb(sql)
+  if (migrated) await migrateDb(sql, migrationsFolder)
   return {
     db,
     sql,

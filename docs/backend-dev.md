@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 - `src/main.ts` is the only place that wires things. It loads the config, runs the migrations, sets up the single installation homeserver, builds the event routes, picks the rate limiter (Redis with `REDIS_URL`, memory without), registers every module's routes on one Fastify server, starts the metrics server, then the RabbitMQ consumers, the publishers and the background jobs.
-- `src/infra/` holds the adapters to the outside: `db.ts` (drizzle client, migrations under an advisory lock, `afterCommit`), `http.ts` (Fastify server with health routes and the error handler), `amqp.ts` (consumers, dead letter queue, liveness, and the publishers of the sweeps), `redis.ts` (Redis client for the rate limit counts), `sweep.ts` (a periodic job that runs one pass at a time), `lifecycle.ts` (SIGTERM and SIGINT, the shutdown deadline), `ldap-rest.ts` (the `Directory` interface for reads, `SpaceDirectory` for space writes), `metrics.ts` (the Prometheus registry, the request and ldap-rest timings), `testing.ts` (test database).
+- `src/infra/` holds the adapters to the outside: `db.ts` (drizzle client, `afterCommit`, `beforeCommit`), `http.ts` (Fastify server with health routes and the error handler), `amqp.ts` (consumers, dead letter queue, liveness, and the publishers of the sweeps), `redis.ts` (Redis client for the rate limit counts), `sweep.ts` (a periodic job that runs one pass at a time), `ldap-rest.ts` (the `Directory` interface for reads, `SpaceDirectory` for space writes), `metrics.ts` (the Prometheus registry, the request and ldap-rest timings), `testing.ts` (test database).
 - `src/events/` turns RabbitMQ messages into handler calls, and `events/topology.ts` holds the exchanges, the queue and every platform event the queue binds. More below.
 - `src/modules/` holds one folder per feature. A module owns its `schema.ts` (its tables), its routes, and its event handlers.
 
@@ -100,7 +100,7 @@ flowchart LR
   ```
 
 - Generation reads the schema files and the snapshots. It does not connect to a database.
-- The backend applies pending migrations itself at startup (`migrateDb` in `main.ts`), before it registers routes. There is no separate migrate command. The Docker image ships the `drizzle/` folder for this.
+- The backend applies pending migrations itself at startup (`migrateDb` of `@linagora/twake-node-server`, under an advisory lock so replicas starting together apply each migration once), before it registers routes. There is no separate migrate command. The Docker image ships the `drizzle/` folder for this.
 - Use the `timestamptz` helper from `infra/db.ts` for timestamp columns.
 
 ## Authentication

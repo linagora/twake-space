@@ -1,4 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { handleSignals } from '@linagora/twake-node-server'
+import { migrateDb } from '@linagora/twake-node-server/postgres'
 import { createLogger } from '@linagora/twake-node-telemetry'
 import * as Sentry from '@sentry/node'
 import amqplib from 'amqplib'
@@ -15,9 +17,8 @@ import {
   startConsumers,
   sweepPublisher
 } from './infra/amqp.ts'
-import { createDb, migrateDb } from './infra/db.ts'
+import { createDb, migrationsFolder } from './infra/db.ts'
 import { createServer } from './infra/http.ts'
-import { handleSignals } from './infra/lifecycle.ts'
 import {
   createLdapRestClient,
   ldapRestDirectory,
@@ -83,7 +84,7 @@ const lifecycle = handleSignals({
 })
 
 const { sql, db } = createDb(config.DATABASE_URL)
-await migrateDb(sql)
+await migrateDb(sql, migrationsFolder)
 logger.info('database migrated')
 let homeserverId: string | undefined
 if (config.homeserver) {
