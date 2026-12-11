@@ -48,11 +48,10 @@ import { AssistantContext, AssistantPanel } from '@/ui/assistant/AssistantPanel'
 import { CallProvider } from '@/ui/call/CallContext'
 import { CallWindow } from '@/ui/call/CallWindow'
 import { Suggestions } from '@/ui/assistant/Suggestions'
-import { AppFeedback } from '@/ui/feedback/AppFeedback'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { CreateSpaceDialog } from '@/ui/home/CreateSpaceDialog'
 import { HomeAssistant } from '@/ui/home/HomeAssistant'
-import { PlatformBar } from '@/ui/shell/PlatformBar'
+import { BarSearchSlot, PlatformBar } from '@/ui/shell/PlatformBar'
 import { SpotSpace } from '@/ui/shell/SpotSpace'
 import { useSpaceTotals } from '@/ui/space/Badges'
 import { ChatFavourites } from '@/ui/space/ChatFavourites'
@@ -79,6 +78,7 @@ export function AppShell(): ReactElement {
   const alone = useFillPage().space !== null
   const narrow = useNarrowScreen()
   const [spotting, setSpotting] = useState(false)
+  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
   // The menu of narrow screens is open on the page it was opened from: it
   // closes when another page opens.
   const { key } = useLocation()
@@ -100,7 +100,7 @@ export function AppShell(): ReactElement {
     <CallProvider>
       <AppFrame
         // Without a platform client there is no bar, and no room to leave for it
-        topBar={sdk ? <PlatformBar /> : undefined}
+        topBar={sdk ? <PlatformBar searchSlot={setSearchSlot} /> : undefined}
         menu={{
           label: t('shell.menu'),
           open: menuAt === key,
@@ -192,15 +192,16 @@ export function AppShell(): ReactElement {
         <AssistantContext
           value={{ open: assistantOpen, setOpen: setAssistantOpen }}
         >
-          <PageTop />
-          <Outlet />
+          <BarSearchSlot value={searchSlot}>
+            <PageTop />
+            <Outlet />
+          </BarSearchSlot>
         </AssistantContext>
         <EmbeddedApps />
         <ChatFavourites />
         <SpotSpace isOpen={spotting} setIsOpen={setSpotting} />
         <NotificationPermissionPrompt />
         <CallWindow />
-        <AppFeedback />
         <NewVersionDialog running={__BUILD_ID__} appName="Twake Space" />
         <Suggestions />
         {creating && (

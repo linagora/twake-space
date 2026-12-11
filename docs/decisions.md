@@ -143,3 +143,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI, in a session with the agent, 2026-12-10.
 - Why: the side service publishes a user activity for every event any user creates, with the same type and routing key as the team calendar's activity, a `data.path` and no `object` ([contract](https://github.com/linagora/twake-calendar-side-service/blob/0334161b6f28d0029c500a75de0529b0a2cd076c/docs/configuration/twake-activity.md)). The card handler logged each one as a malformed event (Sentry, staging). Skipping it before deduplication keeps a `processed_events` row per user event out of the table.
 - Scope: the backend.
+
+## 2026-12-11, [UI] The feedback button sits in the platform bar
+
+- Decision: the feedback button is an icon in the platform bar (`FeedbackBarButton` of `@linagora/twake-feedback` 2.0), on every screen size; the draggable floating button is gone. Without a platform bar (no platform named by the SSO, or a tab given the whole page) there is no feedback button, nor while a dialog or a framed app's full page overlay holds the page.
+- Decided by: Khaled FERJANI, in a session with the agent, 2026-12-11.
+- Why: the floating button sat bottom right over the zoom of an open document, and had to be dragged away to work (user feedback TWAKE-SPACE-3X).
+- Scope: the frontend.
+
+## 2026-12-11, [UI] From lg the space's search sits in the platform bar
+
+- Decision: from lg, the search of a space's tab shows in the platform bar, between the app title and the menus, instead of a row of its own above the space's header. Below lg, and with no platform bar, it keeps its row in the page. The space settings page shows no search, as before.
+- Decided by: Khaled FERJANI, in a session with the agent, 2026-12-11.
+- Why: on a 14 inch laptop the search row took room from the framed app, a document in Drive most of all (user feedback TWAKE-SPACE-3Y).
+- Scope: the frontend.
