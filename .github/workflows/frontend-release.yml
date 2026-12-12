@@ -45,7 +45,7 @@ jobs:
 
   manifest:
     needs: [verify, check]
-    uses: linagora/twake-workflows/.github/workflows/publish-manifest.yml@c6f6a4de61671a4e5d440d138c5544e4233b58c7 # v1.7.0
+    uses: linagora/twake-workflows/.github/workflows/publish-manifest.yml@eb612a1ce9868fa9f83f55fb7ec83adc32fb14a6 # v1.8.0
     with:
       tag-prefix: frontend-v
       package-json: apps/frontend/package.json
