@@ -1,26 +1,28 @@
-import { FeedbackBarButton, getFeedbackLabels } from '@linagora/twake-feedback'
+import type { TwakeBarHelpItem } from '@linagora/twake-bar'
+import { getFeedbackLabels } from '@linagora/twake-feedback'
 import { useColorScheme } from '@linagora/twake-mui'
-import { useCallback, useEffect, type ReactElement } from 'react'
+import { useEffect } from 'react'
 
-import type { FeedbackService } from '@/application/feedback'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useServices } from '@/ui/services/Services'
 
-export function AppFeedback(): ReactElement | null {
+export function useFeedbackHelpItems(): TwakeBarHelpItem[] {
   const { feedback } = useServices()
-  return feedback?.enabled === true ? <Button feedback={feedback} /> : null
-}
-
-function Button({ feedback }: { feedback: FeedbackService }): ReactElement {
-  const { lang } = useI18n()
+  const { t, lang } = useI18n()
   const { colorScheme = 'system' } = useColorScheme()
+  const enabled = feedback?.enabled === true
   useEffect(() => {
-    feedback.setColorScheme(colorScheme)
-  }, [feedback, colorScheme])
-  const attach = useCallback(
-    (el: HTMLElement) => feedback.attach(el, getFeedbackLabels(lang)),
-    [feedback, lang]
-  )
+    if (enabled) feedback.setColorScheme(colorScheme)
+  }, [enabled, feedback, colorScheme])
 
-  return <FeedbackBarButton attach={attach} />
+  if (!enabled) return []
+  return [
+    {
+      label: t('app.giveFeedback'),
+      onClick: () => {
+        feedback.open(getFeedbackLabels(lang))
+      },
+      'data-testid': 'twake-feedback-button'
+    }
+  ]
 }

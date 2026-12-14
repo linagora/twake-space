@@ -164,3 +164,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
 - Why: the app hands the link over and leaves it alone, so a link TwakeSpace dropped made "Join the video conference" do nothing in Calendar ([linagora/twake-calendar-frontend#2236](https://github.com/linagora/twake-calendar-frontend/issues/2236)).
 - Scope: the frontend.
+
+## 2026-12-14, [UI] Feedback is an entry of the bar's help menu
+
+- Decision: "Give us feedback" is an entry of the "?" menu of the platform bar (`helpItems` of `@linagora/twake-bar`), under the platform's help center; the feedback icon is gone from the bar. Each click opens a new Sentry form, removed once closed or sent. This replaces the feedback button of 2026-12-11.
+- Decided by: Khaled FERJANI, in a session with the agent, 2026-12-14.
+- Why: the feedback icon broke the spacing of the bar's icons and sat at the level of the main navigation, while it is a support action ([#674](https://github.com/linagora/twake-space/issues/674)).
+- Scope: the frontend.

@@ -1,7 +1,4 @@
-import {
-  attachFeedback,
-  makeFeedbackIntegration
-} from '@linagora/twake-feedback/sentry'
+import { makeFeedbackIntegration } from '@linagora/twake-feedback/sentry'
 import * as Sentry from '@sentry/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -10,16 +7,25 @@ import { startSentry } from './sentryReporting'
 vi.mock('@sentry/react', () => ({
   init: vi.fn(),
   setTag: vi.fn(),
+  captureException: vi.fn(),
   consoleLoggingIntegration: vi.fn(() => ({ name: 'Console' }))
 }))
 
-const integration = { name: 'Feedback', setTheme: vi.fn() }
-const detach = vi.fn()
+const form = { appendToDom: vi.fn(), open: vi.fn(), removeFromDom: vi.fn() }
+const integration = {
+  name: 'Feedback',
+  setTheme: vi.fn(),
+  createForm: vi.fn<(options: Record<string, unknown>) => Promise<typeof form>>(
+    () => Promise.resolve(form)
+  )
+}
 
 vi.mock('@linagora/twake-feedback/sentry', () => ({
-  makeFeedbackIntegration: vi.fn(() => integration),
-  attachFeedback: vi.fn(() => detach)
+  makeFeedbackIntegration: vi.fn(() => integration)
 }))
+
+const formOptions = (call = 0): Record<string, unknown> =>
+  integration.createForm.mock.calls[call]?.[0] ?? {}
 
 const config = { dsn: 'https://k@errors.example.com/1', environment: 'test' }
 
@@ -40,27 +46,59 @@ describe('startSentry', () => {
     )
     expect(makeFeedbackIntegration).not.toHaveBeenCalled()
     expect(service?.enabled).toBe(false)
-    expect(service?.attach(document.body, {})).toBeTypeOf('function')
-    expect(attachFeedback).not.toHaveBeenCalled()
+    service?.open({})
+    expect(integration.createForm).not.toHaveBeenCalled()
   })
 
-  it('adds the shared feedback integration, and attaches it to the button', () => {
+  it('adds the shared feedback integration and opens its form', async () => {
     const service = startSentry({ ...config, feedback: true }, '1.2.3')
 
     expect(makeFeedbackIntegration).toHaveBeenCalledOnce()
     const init = vi.mocked(Sentry.init).mock.calls[0]?.[0]
     expect(init?.integrations).toHaveLength(2)
     expect(init?.integrations).toContain(integration)
-
-    const labels = { formTitle: 'Send feedback' }
-    const detached = service?.attach(document.body, labels)
     expect(service?.enabled).toBe(true)
-    expect(attachFeedback).toHaveBeenCalledWith(
-      integration,
-      document.body,
-      labels
-    )
-    expect(detached).toBe(detach)
+
+    service?.open({ formTitle: 'Send feedback' })
+
+    expect(formOptions()).toMatchObject({ formTitle: 'Send feedback' })
+    await vi.waitFor(() => {
+      expect(form.open).toHaveBeenCalledOnce()
+    })
+    expect(form.appendToDom).toHaveBeenCalledOnce()
+  })
+
+  it('opens one form at a time, and a new one once it is closed', async () => {
+    const service = startSentry({ ...config, feedback: true }, '1.2.3')
+
+    service?.open({})
+    service?.open({})
+    expect(integration.createForm).toHaveBeenCalledOnce()
+    await vi.waitFor(() => {
+      expect(form.open).toHaveBeenCalledOnce()
+    })
+
+    const close = formOptions().onFormClose as () => void
+    close()
+    expect(form.removeFromDom).toHaveBeenCalledOnce()
+
+    service?.open({})
+    expect(integration.createForm).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports a form that fails to open, and opens a new one on the next click', async () => {
+    const service = startSentry({ ...config, feedback: true }, '1.2.3')
+    form.open.mockImplementationOnce(() => {
+      throw new Error('render failed')
+    })
+
+    service?.open({})
+    await vi.waitFor(() => {
+      expect(Sentry.captureException).toHaveBeenCalledOnce()
+    })
+
+    service?.open({})
+    expect(integration.createForm).toHaveBeenCalledTimes(2)
   })
 
   it('passes the color scheme of the app to the form', () => {

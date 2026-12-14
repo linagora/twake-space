@@ -4,7 +4,7 @@ import { createContext, type ReactElement } from 'react'
 import spaceTextIcon from '@/assets/space-text.svg'
 import spaceIcon from '@/assets/space.svg'
 import { BarSearch } from '@/ds/Page'
-import { AppFeedback } from '@/ui/feedback/AppFeedback'
+import { useFeedbackHelpItems } from '@/ui/feedback/useFeedbackHelpItems'
 import { useI18n } from '@/ui/i18n/useI18n'
 import { useSession } from '@/ui/session/SessionGate'
 
@@ -22,6 +22,7 @@ export function PlatformBar({
 }): ReactElement | null {
   const { t } = useI18n()
   const { sdk, signOut } = useSession()
+  const helpItems = useFeedbackHelpItems()
   if (!sdk) return null
 
   return (
@@ -34,10 +35,9 @@ export function PlatformBar({
           textIcon: new URL(spaceTextIcon, window.location.origin).href
         }}
         onLogOut={() => void signOut()}
-        slots={{
-          search: <BarSearch ref={searchSlot} />,
-          right: <AppFeedback />
-        }}
+        slots={{ search: <BarSearch ref={searchSlot} /> }}
+        helpItems={helpItems}
+        fallback={{ userMenu: false }}
       />
     </SdkProvider>
   )

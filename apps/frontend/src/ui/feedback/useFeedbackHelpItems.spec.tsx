@@ -1,5 +1,5 @@
 import type { TwakeBarProps } from '@linagora/twake-bar'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -16,23 +16,30 @@ vi.mock('@linagora/twake-sdk', () => ({
 vi.mock('@linagora/twake-bar', () => ({
   TWAKE_BAR_HEIGHT: '3rem',
   SdkProvider: ({ children }: { children: ReactNode }): ReactNode => children,
-  TwakeBar: ({ slots }: TwakeBarProps): ReactElement => (
-    <header role="banner">{slots?.right}</header>
+  TwakeBar: ({ helpItems = [] }: TwakeBarProps): ReactElement => (
+    <header role="banner">
+      {helpItems.map(item => (
+        <button
+          key={item.label}
+          type="button"
+          data-testid={item['data-testid']}
+          onClick={item.onClick}
+        >
+          {item.label}
+        </button>
+      ))}
+    </header>
   )
 }))
 
 const withBar = () => fakeSession(() => Promise.resolve(fakeUser('id-token')))
 
-function fakeFeedback(enabled = true): FeedbackService & {
-  detach: ReturnType<typeof vi.fn>
-} {
-  const detach = vi.fn()
+function fakeFeedback(enabled = true): FeedbackService {
   return {
     enabled,
-    attach: vi.fn(() => detach),
+    open: vi.fn(),
     setColorScheme: vi.fn(),
-    setSpaceTab: vi.fn(),
-    detach
+    setSpaceTab: vi.fn()
   }
 }
 
@@ -57,25 +64,22 @@ const space: Space = {
   resources: []
 }
 
-describe('feedback button', () => {
-  it('is in the platform bar, attached with translated labels, and detached with it', async () => {
+describe('feedback in the help menu', () => {
+  it('opens the form with translated labels', async () => {
     const feedback = fakeFeedback()
     renderRoute('/', { feedback, lang: 'fr', session: withBar() })
 
     const bar = within(await screen.findByRole('banner'))
-    expect(bar.getByTestId('twake-feedback-button')).toBeInTheDocument()
-    expect(feedback.setColorScheme).toHaveBeenCalled()
-    await waitFor(() => {
-      expect(feedback.attach).toHaveBeenLastCalledWith(
-        expect.any(HTMLElement),
-        expect.objectContaining<Record<string, string>>({
-          formTitle: 'Donner un avis'
-        })
-      )
-    })
+    fireEvent.click(bar.getByRole('button', { name: 'Donnez-nous votre avis' }))
 
-    cleanup()
-    expect(feedback.detach).toHaveBeenCalled()
+    expect(feedback.open).toHaveBeenCalledWith(
+      expect.objectContaining<Record<string, string>>({
+        formTitle: 'Donner un avis'
+      })
+    )
+    await waitFor(() => {
+      expect(feedback.setColorScheme).toHaveBeenCalled()
+    })
   })
 
   it('shows nothing without a feedback service', async () => {
@@ -91,7 +95,7 @@ describe('feedback button', () => {
     await screen.findByRole('banner')
 
     expect(screen.queryByTestId('twake-feedback-button')).toBeNull()
-    expect(feedback.attach).not.toHaveBeenCalled()
+    expect(feedback.setColorScheme).not.toHaveBeenCalled()
   })
 
   it('tags the open space tab and clears it on leaving', async () => {
