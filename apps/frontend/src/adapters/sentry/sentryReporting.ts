@@ -1,11 +1,40 @@
 import {
-  attachFeedback,
-  makeFeedbackIntegration
+  makeFeedbackIntegration,
+  type FeedbackIntegration
 } from '@linagora/twake-feedback/sentry'
 import * as Sentry from '@sentry/react'
 
-import type { FeedbackService } from '@/application/feedback'
+import type { FeedbackLabels, FeedbackService } from '@/application/feedback'
 import type { SentryConfig } from './sentryConfig'
+
+// A new form for each opening, removed once closed or sent: the labels follow
+// the language, and a menu item is gone by the time a click listener would run.
+function formOpener(
+  feedback: FeedbackIntegration
+): (labels: FeedbackLabels) => void {
+  let isOpen = false
+  return labels => {
+    if (isOpen) return
+    isOpen = true
+    let form: Awaited<ReturnType<FeedbackIntegration['createForm']>> | null =
+      null
+    const remove = (): void => {
+      form?.removeFromDom()
+      isOpen = false
+    }
+    feedback
+      .createForm({ ...labels, onFormClose: remove, onFormSubmitted: remove })
+      .then(created => {
+        form = created
+        created.appendToDom()
+        created.open()
+      })
+      .catch((error: unknown) => {
+        isOpen = false
+        Sentry.captureException(error)
+      })
+  }
+}
 
 // The feedback integration is the sync one, bundled: the async one loads code
 // from Sentry's CDN, which `script-src 'self'` refuses.
@@ -31,8 +60,7 @@ export function startSentry(
   })
   return {
     enabled: feedback !== null,
-    attach: (el, labels) =>
-      feedback ? attachFeedback(feedback, el, labels) : () => undefined,
+    open: feedback ? formOpener(feedback) : () => undefined,
     setColorScheme: scheme => {
       feedback?.setTheme(scheme)
     },

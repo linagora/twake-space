@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Twake Space"
+    "name": "Twake Space",
+    "giveFeedback": "Donnez-nous votre avis"
   },
   "home": {
     "morning": "Bonjour, %{name}",
