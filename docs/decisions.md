@@ -157,3 +157,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI, in a session with the agent, 2026-12-11.
 - Why: on a 14 inch laptop the search row took room from the framed app, a document in Drive most of all (user feedback TWAKE-SPACE-3Y).
 - Scope: the frontend.
+
+## 2026-12-10, [UX] A meeting held elsewhere opens in a new tab
+
+- Decision: when an app asks for the call window (`twake-embed:pip`) with a link that is not a room of this Meet, or when no Meet is configured, TwakeSpace opens the link in a new tab, as long as it is an `http` or `https` address. A room of this Meet still opens in the call window.
+- Decided by: agent, asked by Khaled FERJANI, to be confirmed by the maintainer.
+- Why: the app hands the link over and leaves it alone, so a link TwakeSpace dropped made "Join the video conference" do nothing in Calendar ([linagora/twake-calendar-frontend#2236](https://github.com/linagora/twake-calendar-frontend/issues/2236)).
+- Scope: the frontend.
