@@ -2,8 +2,18 @@ import { Archive } from '@linagora/twake-icons'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { IconEmpty, TileEmpty } from '@/ds/Page'
+import { IconEmpty, Page, TileEmpty } from '@/ds/Page'
 import { renderWithProviders } from '@/testing/renderWithProviders'
+
+describe('folded page', () => {
+  it('pads only the part of the pinned header the platform bar leaves', async () => {
+    renderWithProviders(<Page folded>content</Page>)
+
+    expect(getComputedStyle(await screen.findByRole('main')).paddingTop).toBe(
+      'calc(56px - var(--topBarHeight, 0px))'
+    )
+  })
+})
 
 async function illustrationSize(): Promise<[string, string]> {
   await screen.findByText('Nothing here')

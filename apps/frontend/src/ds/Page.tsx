@@ -27,7 +27,9 @@ import { MenuButton, useNarrowScreen } from '@/ds/AppFrame'
 // overflowing a page shrunk to the screen would cover its bottom edge.
 // `head` shares the first row with the menu button of narrow screens; a
 // compact page has neither. A `folded` page leaves that row to the pinned
-// header, which holds the menu button, and starts under it.
+// header, which holds the menu button, and starts under it. That header
+// covers the platform bar, so the page, already below the bar, pads only
+// the rest of its height.
 export function Page({
   fill = true,
   compact = false,
@@ -53,7 +55,11 @@ export function Page({
         // header and composer that stick to the screen
         overflow: { xs: 'clip visible', lg: 'hidden auto' },
         px: compact ? 1 : { xs: 2, lg: 3 },
-        pt: compact ? 1 : folded ? `${String(PINNED_HEADER_HEIGHT)}px` : 2,
+        pt: compact
+          ? 1
+          : folded
+            ? `calc(${String(PINNED_HEADER_HEIGHT)}px - var(--topBarHeight, 0px))`
+            : 2,
         pb: fill ? (compact ? 1 : 2) : 0
       }}
     >
