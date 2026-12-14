@@ -8,7 +8,10 @@ declare module '@mui/material/styles' {
   interface Theme {
     space: SpaceTokens
   }
-  interface ThemeOptions {
+  // `ThemeOptions` extends it. Declared on `ThemeOptions`, the option would be
+  // where the native TypeScript reports the two `shadows` that interface
+  // inherits from Material UI.
+  interface CssVarsThemeOptions {
     space?: SpaceTokens
   }
   interface TypographyVariants {
