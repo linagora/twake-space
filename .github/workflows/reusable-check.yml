@@ -33,4 +33,19 @@ jobs:
       - name: Start Redis for the backend tests
         if: inputs.project == 'backend'
         run: docker run -d --name redis -p 6379:6379 redis:7-alpine
+      - name: Read the Playwright version
+        if: inputs.project == 'frontend'
+        id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browsers
+        if: inputs.project == 'frontend'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # The system libraries are not cached: install them on every run. A
+      # cached Chromium is not downloaded again.
+      - name: Install Chromium and its system libraries
+        if: inputs.project == 'frontend'
+        run: npx playwright install --with-deps --only-shell chromium
       - run: npm run check --workspace "@twake-space/${{ inputs.project }}"
