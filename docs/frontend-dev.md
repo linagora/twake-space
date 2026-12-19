@@ -96,4 +96,4 @@ npm run check -w @twake-space/frontend
 
 It runs lint, formatting, the type check, the tests and the build. CI runs `npm audit --audit-level=high` and then the same command.
 
-Tests sit next to the code as `*.spec.ts(x)`, run in jsdom with Vitest, and use Testing Library with the fakes from `testing/`. Every render is in React strict mode, and async queries wait up to 3 seconds.
+Tests sit next to the code as `*.spec.ts(x)`, run in a headless Chromium with Vitest browser mode, and use Testing Library with the fakes from `testing/`. The few specs listed in `vitest.config.ts` run in jsdom instead. A first local run needs the browser: `npx playwright install --only-shell chromium`. Every render is in React strict mode, and async queries wait up to 3 seconds.

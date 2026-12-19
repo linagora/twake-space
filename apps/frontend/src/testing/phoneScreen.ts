@@ -1,5 +1,3 @@
-import { createRequire } from 'node:module'
-
 import { vi } from 'vitest'
 
 interface ScreenSize {
@@ -7,25 +5,34 @@ interface ScreenSize {
   height: number
 }
 
-// jsdom applies CSS media queries and answers `matchMedia` for one screen of
-// 1024 × 768, lg and up to the theme, and has no option to change it.
-// shortcut: reaches into jsdom's own module; check it on each jsdom upgrade.
-const jsdomScreen = createRequire(import.meta.url)(
-  'jsdom/lib/jsdom/living/window/environment.js'
-) as { getScreenSize: (window: unknown) => ScreenSize }
-const desktopScreen = jsdomScreen.getScreenSize
+interface ScreenEnvironment {
+  getScreenSize: (window: unknown) => ScreenSize
+}
 
-// A phone: the stylesheets apply their rules below lg, and every max-width
-// query matches, so the shell keeps its navigation in a menu. `window.screen`
-// keeps 1024 × 768, read once by jsdom; the app never reads it.
+// jsdom applies CSS media queries and answers `matchMedia` for one screen of
+// 1024 × 768, lg and up to the theme, and has no option to change it. A
+// browser has its own viewport, and no Node modules.
+// shortcut: reaches into jsdom's own module; check it on each jsdom upgrade.
+const jsdomScreen = navigator.userAgent.includes('jsdom')
+  ? (process.getBuiltinModule('node:module').createRequire(import.meta.url)(
+      'jsdom/lib/jsdom/living/window/environment.js'
+    ) as ScreenEnvironment)
+  : null
+const desktopScreen = jsdomScreen?.getScreenSize
+
+// A phone: under jsdom the stylesheets apply their rules below lg, and every
+// max-width query matches, so the shell keeps its navigation in a menu.
+// `window.screen` keeps 1024 × 768, read once by jsdom; the app never reads it.
 export function stubPhoneScreen(): void {
-  jsdomScreen.getScreenSize = (): ScreenSize => ({ width: 414, height: 896 })
+  if (jsdomScreen) {
+    jsdomScreen.getScreenSize = (): ScreenSize => ({ width: 414, height: 896 })
+  }
   stubMediaQueries(query => query.includes('max-width'))
 }
 
 // Back to the desktop screen, after each test.
 export function resetScreen(): void {
-  jsdomScreen.getScreenSize = desktopScreen
+  if (jsdomScreen && desktopScreen) jsdomScreen.getScreenSize = desktopScreen
 }
 
 export function stubTouchScreen(): void {
