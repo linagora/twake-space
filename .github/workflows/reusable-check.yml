@@ -22,7 +22,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-fund
-      - run: npm audit
+      - run: npm audit --audit-level=high
       - name: Start PostgreSQL for the backend tests
         if: inputs.project == 'backend'
         run: |

@@ -171,3 +171,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI, in a session with the agent, 2026-12-14.
 - Why: the feedback icon broke the spacing of the bar's icons and sat at the level of the main navigation, while it is a support action ([#674](https://github.com/linagora/twake-space/issues/674)).
 - Scope: the frontend.
+
+## 2026-12-20, [Infra] The CI audit step fails only on high and critical findings
+
+- Decision: the check job runs `npm audit --audit-level=high`, so a low or moderate finding no longer fails it; such findings are still fixed by bumping a real dependency when one exists, and reported in the PR otherwise.
+- Decided by: Crash-- (CTO), in a session with the agent, 2026-12-20.
+- Why: a moderate finding in semver, pulled by `@babel/core` 7, `fastify` and `@typescript-eslint/typescript-estree`, has no published fix in any of them, and failed every PR before its tests ran.
+- Scope: the CI check job of the frontend and the backend.
