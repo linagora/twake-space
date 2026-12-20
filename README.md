@@ -33,7 +33,7 @@ npm run dev -w @twake-space/backend
 npm run dev -w @twake-space/frontend
 ```
 
-Run `npm run check` before you push. CI runs `npm audit` and then the same check.
+Run `npm run check` before you push. CI runs `npm audit --audit-level=high` and then the same check.
 
 To work on the frontend without a backend or SSO, run it on seed data with `npm run dev:mock -w @twake-space/frontend`.
 

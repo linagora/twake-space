@@ -94,6 +94,6 @@ A refused request rejects with a `Refusal`: the HTTP `status`, and the backend's
 npm run check -w @twake-space/frontend
 ```
 
-It runs lint, formatting, the type check, the tests and the build. CI runs `npm audit` and then the same command.
+It runs lint, formatting, the type check, the tests and the build. CI runs `npm audit --audit-level=high` and then the same command.
 
 Tests sit next to the code as `*.spec.ts(x)`, run in jsdom with Vitest, and use Testing Library with the fakes from `testing/`. Every render is in React strict mode, and async queries wait up to 3 seconds.
