@@ -171,3 +171,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Khaled FERJANI, in a session with the agent, 2026-12-14.
 - Why: the feedback icon broke the spacing of the bar's icons and sat at the level of the main navigation, while it is a support action ([#674](https://github.com/linagora/twake-space/issues/674)).
 - Scope: the frontend.
+
+## 2026-12-20, [Infra] The CI audit step fails only on high and critical findings
+
+- Decision: the check job runs `npm audit --audit-level=high`, so a low or moderate finding no longer fails it; such findings are still fixed by bumping a real dependency when one exists, and reported in the PR otherwise.
+- Decided by: Crash-- (CTO), in a session with the agent, 2026-12-20.
+- Why: a moderate finding in semver, pulled by `@babel/core` 7, `fastify` and `@typescript-eslint/typescript-estree`, has no published fix in any of them, and failed every PR before its tests ran.
+- Scope: the CI check job of the frontend and the backend.
+
+## 2026-12-19, [Tech] The frontend specs run in Chromium, jsdom only for a listed few
+
+- Decision: the frontend specs run in a headless Chromium (Vitest browser mode, Playwright provider, desktop viewport). Only the specs listed in `vitest.config.ts` stay in jsdom, each with the reason it cannot run in a browser yet; a new spec runs in Chromium.
+- Decided by: Crash-- (CTO), in a session with the agent, 2026-12-19: "Je m'en fous de la RAM si je gagne en temps total d'exécution. Donc ouais, va dans cette direction sur Space."
+- Why: in a measurement on the devbox, 16 component spec files took 13 s in Chromium against 29 s in jsdom 31 and 34 s in jsdom 30, as jsdom rebuilds its environment and reimports the module graph for every file; the cost is twice the memory, which is accepted.
+- Scope: the frontend and its CI job.

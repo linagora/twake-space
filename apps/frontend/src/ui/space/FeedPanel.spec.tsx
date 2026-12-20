@@ -1427,16 +1427,20 @@ describe('FeedPanel', () => {
     }
 
     it('shows a bar per file, filled as Drive reports each file', async () => {
+      const longName = `${'quarterly-plan-'.repeat(20)}final.pdf`
       const upload = await uploadFiles([
         new File(['a'], 'notes.txt'),
-        new File(['b'], 'plan.pdf')
+        new File(['b'], longName)
       ])
       const notes = screen.getByRole('progressbar', { name: 'notes.txt' })
-      const plan = screen.getByRole('progressbar', { name: 'plan.pdf' })
-      // jsdom lays nothing out: the column that keeps long names in the alert
-      expect(
-        getComputedStyle(screen.getByRole('list')).gridTemplateColumns
-      ).toBe('minmax(0, 1fr)')
+      const plan = screen.getByRole('progressbar', { name: longName })
+      // A long name stays in the alert, cut short
+      const name = screen.getByText(longName)
+      const alert = name.closest('[role="alert"]')
+      if (!alert) throw new Error('no alert')
+      expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
+        alert.getBoundingClientRect().right
+      )
       // A Drive that reports no progress leaves the bars without a value
       expect(notes).not.toHaveAttribute('aria-valuenow')
       expect(plan).not.toHaveAttribute('aria-valuenow')
