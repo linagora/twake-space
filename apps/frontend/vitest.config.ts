@@ -23,10 +23,7 @@ const JSDOM_SPECS = [
   'src/ui/shell/AppShell.spec.tsx',
   'src/ui/shell/SpotSpace.spec.tsx',
   // In Chromium the computed `align-items: flex-start` reads `flow-start`.
-  'src/ds/CountedLabel.spec.tsx',
-  // jsdom lays nothing out and gives the grid column as declared, where a
-  // browser gives its width in px.
-  'src/ui/space/FeedPanel.spec.tsx'
+  'src/ds/CountedLabel.spec.tsx'
 ]
 
 export default defineConfig({
