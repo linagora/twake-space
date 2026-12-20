@@ -19,14 +19,13 @@ const JSDOM_SPECS = [
   'src/ui/shell/AppShell.spec.tsx',
   'src/ui/shell/SpotSpace.spec.tsx',
   'src/ui/home/HomeScreen.spec.tsx',
-  // They read a style as written (`var(--x)`, `minmax(0, 1fr)`), where a
-  // browser gives its computed value.
+  // They read a style as written (`var(--x)`, `calc(...)`), where a browser
+  // gives its computed value.
   'src/ds/CountedLabel.spec.tsx',
   'src/ds/Feed.spec.tsx',
   'src/ds/Menu.spec.tsx',
   'src/ds/Page.spec.tsx',
-  'src/ui/space/EmbeddedAppFrame.spec.tsx',
-  'src/ui/space/FeedPanel.spec.tsx'
+  'src/ui/space/EmbeddedAppFrame.spec.tsx'
 ]
 
 export default defineConfig({
