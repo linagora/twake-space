@@ -109,7 +109,7 @@ describe('FeedLayout', () => {
     }
 
     it('on a phone, opens on the newest item by scrolling the page', async () => {
-      stubPhoneScreen()
+      await stubPhoneScreen()
       renderLayout(vi.fn())
 
       await waitFor(() => {
@@ -118,7 +118,7 @@ describe('FeedLayout', () => {
     })
 
     it('on a phone, asks for older items once the page shows the top of the list', async () => {
-      stubPhoneScreen()
+      await stubPhoneScreen()
       const onNearTop = vi.fn()
       renderLayout(onNearTop)
       await waitFor(() => {
@@ -131,7 +131,7 @@ describe('FeedLayout', () => {
     })
 
     it('on a phone, holds the composer at the bottom of the screen', async () => {
-      stubPhoneScreen()
+      await stubPhoneScreen()
       renderLayout(vi.fn())
 
       const composer = await screen.findByRole('textbox', { name: 'Message' })
@@ -142,7 +142,7 @@ describe('FeedLayout', () => {
     })
 
     it('on a phone, goes back to the top once the person scrolls far down', async () => {
-      stubPhoneScreen()
+      await stubPhoneScreen()
       vi.stubGlobal('scrollY', 1500)
       const listen = vi.spyOn(window, 'addEventListener')
       renderLayout(vi.fn())

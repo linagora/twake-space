@@ -1,7 +1,3 @@
-import { afterEach } from 'vitest'
-
-import { resetScreen } from './phoneScreen'
-
 // jsdom lays nothing out, so it has no scrolling to do.
 Element.prototype.scrollIntoView = () => undefined
 window.scrollTo = () => undefined
@@ -12,5 +8,3 @@ globalThis.ResizeObserver = class {
   unobserve = () => undefined
   disconnect = () => undefined
 }
-
-afterEach(resetScreen)

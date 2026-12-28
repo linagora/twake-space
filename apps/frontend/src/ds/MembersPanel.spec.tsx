@@ -115,7 +115,7 @@ describe('MembersPanel', () => {
   })
 
   it('takes the whole height of a phone, and closes on a tap beside it', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       const onClose = vi.fn()
       renderPanel({ onClose })

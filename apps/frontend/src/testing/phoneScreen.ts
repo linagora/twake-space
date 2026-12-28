@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
 
+import { setViewport } from './viewport'
+
 interface ScreenSize {
   width: number
   height: number
@@ -20,19 +22,31 @@ const jsdomScreen = navigator.userAgent.includes('jsdom')
   : null
 const desktopScreen = jsdomScreen?.getScreenSize
 
-// A phone: under jsdom the stylesheets apply their rules below lg, and every
-// max-width query matches, so the shell keeps its navigation in a menu.
-// `window.screen` keeps 1024 × 768, read once by jsdom; the app never reads it.
-export function stubPhoneScreen(): void {
+const PHONE: ScreenSize = { width: 414, height: 896 }
+
+// The browser viewport before a test narrowed it
+let wideViewport: ScreenSize | null = null
+
+// A phone: the stylesheets apply their rules below lg, and media queries
+// answer for a phone. Under jsdom every max-width query matches, so the shell
+// keeps its navigation in a menu; `window.screen` keeps 1024 × 768, read once
+// by jsdom, and the app never reads it.
+export async function stubPhoneScreen(): Promise<void> {
   if (jsdomScreen) {
-    jsdomScreen.getScreenSize = (): ScreenSize => ({ width: 414, height: 896 })
+    jsdomScreen.getScreenSize = (): ScreenSize => PHONE
+    stubMediaQueries(query => query.includes('max-width'))
+    return
   }
-  stubMediaQueries(query => query.includes('max-width'))
+  wideViewport ??= { width: window.innerWidth, height: window.innerHeight }
+  await setViewport(PHONE.width, PHONE.height)
 }
 
-// Back to the desktop screen, after each test.
-export function resetScreen(): void {
+// Back to the screen of the project, after each test.
+export async function resetScreen(): Promise<void> {
   if (jsdomScreen && desktopScreen) jsdomScreen.getScreenSize = desktopScreen
+  if (!wideViewport) return
+  await setViewport(wideViewport.width, wideViewport.height)
+  wideViewport = null
 }
 
 export function stubTouchScreen(): void {

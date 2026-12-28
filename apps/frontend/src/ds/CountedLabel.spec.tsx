@@ -17,7 +17,7 @@ describe('CountedLabel', () => {
     const row = (await screen.findByText('Chat')).parentElement
     expect(row).toHaveTextContent('Chat3')
     expect(declaredStyle(row as Element, 'display')).toBe('inline-flex')
-    expect(getComputedStyle(row as Element).alignItems).toBe('flex-start')
+    expect(declaredStyle(row as Element, 'align-items')).toBe('flex-start')
   })
 
   it('shows no badge without a count', async () => {

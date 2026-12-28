@@ -210,9 +210,7 @@ describe('SpaceActions', () => {
   })
 
   describe('on a phone', () => {
-    beforeEach(() => {
-      stubPhoneScreen()
-    })
+    beforeEach(stubPhoneScreen)
     afterEach(() => {
       vi.unstubAllGlobals()
     })

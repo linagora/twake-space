@@ -213,7 +213,7 @@ describe('SpaceScreen', () => {
   })
 
   it('shows the open tab on a phone, and moves to another from a sheet', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       renderAt('/spaces/a1/tasks')
 
@@ -254,7 +254,7 @@ describe('SpaceScreen', () => {
   })
 
   it("names a framed tab's panel and keeps its place from the sheet on a phone", async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       renderAt('/spaces/a1/tasks/boards/b1')
 
@@ -280,7 +280,7 @@ describe('SpaceScreen', () => {
   })
 
   it('keeps full page and the menu in the header on a phone', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       renderAt('/spaces/a1/home')
 
@@ -298,7 +298,7 @@ describe('SpaceScreen', () => {
   })
 
   it('holds a one line header at the top on a phone once the header has scrolled away', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     let report: (
       entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]
     ) => void = () => undefined
@@ -342,7 +342,7 @@ describe('SpaceScreen', () => {
   })
 
   it('on a phone, counts the header gone once it is under the pinned one', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     const margins: (string | undefined)[] = []
     vi.stubGlobal(
       'IntersectionObserver',
@@ -367,7 +367,7 @@ describe('SpaceScreen', () => {
   })
 
   it('on a phone, folds the header to its pinned line while a framed app has scrolled', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     vi.stubGlobal(
       'IntersectionObserver',
       class {

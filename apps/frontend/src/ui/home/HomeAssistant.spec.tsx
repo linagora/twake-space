@@ -150,7 +150,7 @@ describe('HomeAssistant', () => {
   })
 
   it('opens from a shorter button on a phone', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       renderRoute('/', options())
 

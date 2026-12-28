@@ -98,7 +98,7 @@ describe('SpotSpace', () => {
   })
 
   it('opens from the Search entry of the menu on phones', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       renderRoute('/', { spaces: spaces() })
       fireEvent.click(await screen.findByRole('button', { name: 'Menu' }))

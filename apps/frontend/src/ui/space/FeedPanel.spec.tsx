@@ -731,7 +731,7 @@ describe('FeedPanel', () => {
   })
 
   it('moves the focus into the members panel and back on a phone too', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     try {
       renderFeed([post(1)])
       await screen.findByText('Message 1')

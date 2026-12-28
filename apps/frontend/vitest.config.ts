@@ -8,22 +8,15 @@ const JSDOM_SPECS = [
   // They spy on the window of a cross-origin frame, which a browser forbids
   // once the frame has loaded.
   'src/ui/assistant/AssistantPanel.spec.tsx',
-  'src/ui/home/HomeAssistant.spec.tsx',
   'src/ui/space/EmbeddedApps.spec.tsx',
   'src/ui/space/driveUpload.spec.ts',
-  // Their frames load real cross-origin addresses, and whether a message or a
-  // load event from a frame counts then depends on when the browser settles
-  // the frame.
+  // Its frame loads a real cross-origin address, and a load event from the
+  // frame counts depending on when the browser settles it.
   'src/ui/space/EmbeddedAppFrame.spec.tsx',
-  'src/ui/space/SpaceScreen.spec.tsx',
-  // Their phone tests narrow jsdom's screen (`stubPhoneScreen`), where a
-  // browser keeps its own viewport and the desktop layout.
-  'src/ds/Feed.spec.tsx',
-  'src/ui/home/HomeScreen.spec.tsx',
-  'src/ui/shell/AppShell.spec.tsx',
-  'src/ui/shell/SpotSpace.spec.tsx',
-  // In Chromium the computed `align-items: flex-start` reads `flow-start`.
-  'src/ds/CountedLabel.spec.tsx'
+  // HomeAssistant spies on a frame window like AssistantPanel, and a badge
+  // test of SpaceScreen failed once in Chromium: neither reproduced since.
+  'src/ui/home/HomeAssistant.spec.tsx',
+  'src/ui/space/SpaceScreen.spec.tsx'
 ]
 
 export default defineConfig({

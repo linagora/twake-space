@@ -132,7 +132,7 @@ describe('HomeScreen', () => {
   })
 
   it('creates a space from the floating button', async () => {
-    stubPhoneScreen()
+    await stubPhoneScreen()
     onTestFinished(() => {
       vi.unstubAllGlobals()
     })
