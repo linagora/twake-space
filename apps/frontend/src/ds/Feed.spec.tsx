@@ -144,9 +144,13 @@ describe('FeedLayout', () => {
     it('on a phone, goes back to the top once the person scrolls far down', async () => {
       stubPhoneScreen()
       vi.stubGlobal('scrollY', 1500)
+      const listen = vi.spyOn(window, 'addEventListener')
       renderLayout(vi.fn())
+      // The page listens for its scroll in an effect that can run after the
+      // first scrollTo: one scroll, once it listens
       await waitFor(() => {
         expect(scrollTo).toHaveBeenCalled()
+        expect(listen.mock.calls.map(([type]) => type)).toContain('scroll')
       })
       expect(screen.queryByRole('button', { name: 'Back to top' })).toBe(null)
 
