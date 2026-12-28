@@ -11,6 +11,7 @@ import {
   FeedMoreButton,
   ReactionPicker
 } from '@/ds/Feed'
+import { declaredStyle } from '@/testing/declaredStyle'
 import { stubPhoneScreen, stubTouchScreen } from '@/testing/phoneScreen'
 import { renderWithProviders } from '@/testing/renderWithProviders'
 
@@ -143,9 +144,13 @@ describe('FeedLayout', () => {
     it('on a phone, goes back to the top once the person scrolls far down', async () => {
       stubPhoneScreen()
       vi.stubGlobal('scrollY', 1500)
+      const listen = vi.spyOn(window, 'addEventListener')
       renderLayout(vi.fn())
+      // The page listens for its scroll in an effect that can run after the
+      // first scrollTo: one scroll, once it listens
       await waitFor(() => {
         expect(scrollTo).toHaveBeenCalled()
+        expect(listen.mock.calls.map(([type]) => type)).toContain('scroll')
       })
       expect(screen.queryByRole('button', { name: 'Back to top' })).toBe(null)
 
@@ -205,10 +210,10 @@ describe('FeedEditForm', () => {
     const form = container.querySelector('form')
     if (!form) throw new Error('no form')
 
-    expect(getComputedStyle(form).marginTop).toBe(
+    expect(declaredStyle(form, 'margin-top')).toBe(
       'calc(2 * var(--twake-spacing))'
     )
-    expect(getComputedStyle(form).marginBottom).toBe('var(--twake-spacing)')
+    expect(declaredStyle(form, 'margin-bottom')).toBe('var(--twake-spacing)')
   })
 })
 
