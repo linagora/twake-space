@@ -1,16 +1,39 @@
+import { createRequire } from 'node:module'
+
 import { vi } from 'vitest'
 
-// Every max-width query matches, so the shell keeps its navigation in a menu.
+interface ScreenSize {
+  width: number
+  height: number
+}
+
+// jsdom applies CSS media queries and answers `matchMedia` for one screen of
+// 1024 × 768, lg and up to the theme, and has no option to change it.
+// shortcut: reaches into jsdom's own module; check it on each jsdom upgrade.
+const jsdomScreen = createRequire(import.meta.url)(
+  'jsdom/lib/jsdom/living/window/environment.js'
+) as { getScreenSize: (window: unknown) => ScreenSize }
+const desktopScreen = jsdomScreen.getScreenSize
+
+// A phone: the stylesheets apply their rules below lg, and every max-width
+// query matches, so the shell keeps its navigation in a menu. `window.screen`
+// keeps 1024 × 768, read once by jsdom; the app never reads it.
 export function stubPhoneScreen(): void {
+  jsdomScreen.getScreenSize = (): ScreenSize => ({ width: 414, height: 896 })
   stubMediaQueries(query => query.includes('max-width'))
+}
+
+// Back to the desktop screen, after each test.
+export function resetScreen(): void {
+  jsdomScreen.getScreenSize = desktopScreen
 }
 
 export function stubTouchScreen(): void {
   stubMediaQueries(query => query === '(pointer: coarse)')
 }
 
-// jsdom applies no media query: read the value the rules below lg
-// (`max-width`) or from lg up (`min-width`) give the element.
+// The value the rules below lg (`max-width`) or from lg up (`min-width`) give
+// the element, whatever the screen.
 export function mediaStyle(
   element: Element,
   property: string,

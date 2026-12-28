@@ -11,6 +11,7 @@ import {
   FeedMoreButton,
   ReactionPicker
 } from '@/ds/Feed'
+import { declaredStyle } from '@/testing/declaredStyle'
 import { stubPhoneScreen, stubTouchScreen } from '@/testing/phoneScreen'
 import { renderWithProviders } from '@/testing/renderWithProviders'
 
@@ -205,10 +206,10 @@ describe('FeedEditForm', () => {
     const form = container.querySelector('form')
     if (!form) throw new Error('no form')
 
-    expect(getComputedStyle(form).marginTop).toBe(
+    expect(declaredStyle(form, 'margin-top')).toBe(
       'calc(2 * var(--twake-spacing))'
     )
-    expect(getComputedStyle(form).marginBottom).toBe('var(--twake-spacing)')
+    expect(declaredStyle(form, 'margin-bottom')).toBe('var(--twake-spacing)')
   })
 })
 

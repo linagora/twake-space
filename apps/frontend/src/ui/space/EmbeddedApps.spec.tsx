@@ -3,6 +3,7 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Space } from '@/application/spaces'
+import { declaredStyle } from '@/testing/declaredStyle'
 import { fakeSession, fakeUser } from '@/testing/fakeSession'
 import { fakeSpaces } from '@/testing/fakeSpaces'
 import { renderRoute, renderWithProviders } from '@/testing/renderWithProviders'
@@ -159,7 +160,7 @@ function frame(title = 'Projects and tasks'): HTMLIFrameElement {
 
 function outOfViewport(element: Element): boolean {
   for (let node = element.parentElement; node; node = node.parentElement) {
-    if (getComputedStyle(node).transform.includes('-300vw')) return true
+    if (declaredStyle(node, 'transform').includes('-300vw')) return true
   }
   return false
 }

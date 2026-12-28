@@ -331,7 +331,7 @@ describe('EmbeddedAppFrame', () => {
     await renderFrame()
     await appReady()
 
-    expect(overlay().style.clipPath).toBe('inset(0 0 100% 0)')
+    expect(overlay().style.clipPath).toBe('inset(0px 0px 100%)')
     expect(overlay()).toHaveAttribute('aria-hidden', 'true')
     expect(overlay()).toHaveAttribute('tabindex', '-1')
   })
@@ -342,7 +342,9 @@ describe('EmbeddedAppFrame', () => {
 
     await waitFor(() => {
       postFromFrame(region([{ x: 600, y: 300, width: 400, height: 500 }]))
-      expect(overlay().style.clipPath).toBe("path('M600 300h400v500h-400Z')")
+      expect(overlay().style.clipPath).toBe(
+        'path("M 600 300 h 400 v 500 h -400 Z")'
+      )
     })
     expect(overlay()).not.toHaveAttribute('aria-hidden')
 
@@ -350,7 +352,7 @@ describe('EmbeddedAppFrame', () => {
     expect(overlay().style.clipPath).toBe('none')
 
     postFromFrame(region([]))
-    expect(overlay().style.clipPath).toBe('inset(0 0 100% 0)')
+    expect(overlay().style.clipPath).toBe('inset(0px 0px 100%)')
   })
 
   it("takes a region only from the app's frame", async () => {
@@ -371,7 +373,7 @@ describe('EmbeddedAppFrame', () => {
       )
     })
 
-    expect(overlay().style.clipPath).toBe('inset(0 0 100% 0)')
+    expect(overlay().style.clipPath).toBe('inset(0px 0px 100%)')
   })
 
   it('shows nothing of the overlay once the frame loads again', async () => {
@@ -384,7 +386,7 @@ describe('EmbeddedAppFrame', () => {
 
     fireEvent.load(frame())
 
-    expect(overlay().style.clipPath).toBe('inset(0 0 100% 0)')
+    expect(overlay().style.clipPath).toBe('inset(0px 0px 100%)')
   })
 
   describe('system notifications', () => {

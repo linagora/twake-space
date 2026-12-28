@@ -196,16 +196,6 @@ describe('AppShell', () => {
     }
   })
 
-  it('on a phone, scrolls the platform bar away with the page', async () => {
-    const session = fakeSession(() => Promise.resolve(fakeUser('id-token')))
-    renderRoute('/spaces/space-1/feed', { session, spaces: spaces() })
-
-    const bar = (await screen.findByRole('banner')).parentElement
-    expect(bar).toBeTruthy()
-    expect(mediaStyle(bar as Element, 'position', 'min-width')).toBe('sticky')
-    expect(getComputedStyle(bar as Element).position).not.toBe('sticky')
-  })
-
   it('lists the pinned and recent spaces in the sidebar and marks the current one', async () => {
     renderRoute('/spaces/space-2/feed', { spaces: spaces() })
 
@@ -300,6 +290,16 @@ describe('AppShell', () => {
     beforeEach(stubPhoneScreen)
     afterEach(() => {
       vi.unstubAllGlobals()
+    })
+
+    it('on a phone, scrolls the platform bar away with the page', async () => {
+      const session = fakeSession(() => Promise.resolve(fakeUser('id-token')))
+      renderRoute('/spaces/space-1/feed', { session, spaces: spaces() })
+
+      const bar = (await screen.findByRole('banner')).parentElement
+      expect(bar).toBeTruthy()
+      expect(mediaStyle(bar as Element, 'position', 'min-width')).toBe('sticky')
+      expect(getComputedStyle(bar as Element).position).not.toBe('sticky')
     })
 
     it('keeps the space search in the page, out of the platform bar', async () => {

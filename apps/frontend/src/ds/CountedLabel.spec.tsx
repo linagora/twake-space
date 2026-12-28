@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { CountedLabel } from '@/ds/CountedLabel'
+import { declaredStyle } from '@/testing/declaredStyle'
 import { renderWithProviders } from '@/testing/renderWithProviders'
 
 describe('CountedLabel', () => {
@@ -15,7 +16,7 @@ describe('CountedLabel', () => {
 
     const row = (await screen.findByText('Chat')).parentElement
     expect(row).toHaveTextContent('Chat3')
-    expect(getComputedStyle(row as Element).display).toBe('inline-flex')
+    expect(declaredStyle(row as Element, 'display')).toBe('inline-flex')
     expect(getComputedStyle(row as Element).alignItems).toBe('flex-start')
   })
 

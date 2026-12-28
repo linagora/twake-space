@@ -1436,7 +1436,7 @@ describe('FeedPanel', () => {
       // jsdom lays nothing out: the column that keeps long names in the alert
       expect(
         getComputedStyle(screen.getByRole('list')).gridTemplateColumns
-      ).toBe('minmax(0, 1fr)')
+      ).toBe('minmax(0px, 1fr)')
       // A Drive that reports no progress leaves the bars without a value
       expect(notes).not.toHaveAttribute('aria-valuenow')
       expect(plan).not.toHaveAttribute('aria-valuenow')
