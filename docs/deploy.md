@@ -51,7 +51,7 @@ flowchart LR
 
 Both images go to `ghcr.io/<repository owner>/twake-space-frontend` and `ghcr.io/<repository owner>/twake-space-backend`. The workflows run per app, triggered by changes under `apps/<app>/`, the root `package.json`, lock file, `tsconfig.base.json` and `.dockerignore`, and the workflows themselves. Pull requests also watch `rstack.config.mjs` and `.nvmrc`.
 
-- Pull request (and the merge queue): runs the app's check (`npm audit`, then `npm run check`, which lints, checks formatting, typechecks, tests and builds) and builds the image without pushing. The backend tests run against a `postgres:18` and a `redis:7-alpine` container.
+- Pull request (and the merge queue): runs the app's check (`npm audit --audit-level=high`, then `npm run check`, which lints, checks formatting, typechecks, tests and builds) and builds the image without pushing. The backend tests run against a `postgres:18` and a `redis:7-alpine` container.
 - Push to `main`: runs the check, then builds and pushes the image tagged `latest`.
 - Tag `frontend-vX.Y.Z` or `backend-vX.Y.Z` (a suffix such as `-rc.1` is accepted): verifies the tag (the commit is on `main`, the version is greater than the previous release, and it matches the app's `package.json`), runs the check, pushes the image tagged with the version and `latest`, then creates a GitHub release with generated notes.
 - A frontend tag also publishes the app's manifest on the registry's dev channel, next to the image push. See [Publish it on the registry](../README.md#publish-it-on-the-registry).

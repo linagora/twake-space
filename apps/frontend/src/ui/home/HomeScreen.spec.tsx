@@ -1,11 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type { FeedItem } from '@/application/feed'
 import type { SpaceSummary } from '@/application/spaces'
 import { fakeFeed } from '@/testing/fakeFeed'
 import { fakeSettings } from '@/testing/fakeSettings'
 import { fakeSpaces } from '@/testing/fakeSpaces'
+import { stubPhoneScreen } from '@/testing/phoneScreen'
 import { renderRoute, renderWithProviders } from '@/testing/renderWithProviders'
 import { HomeScreen } from '@/ui/home/HomeScreen'
 
@@ -131,6 +132,10 @@ describe('HomeScreen', () => {
   })
 
   it('creates a space from the floating button', async () => {
+    await stubPhoneScreen()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
     const spaces = fakeSpaces([
       {
         id: 'a1',

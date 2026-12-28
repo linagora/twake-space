@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { MenuEntry } from '@/ds/Menu'
+import { declaredStyle } from '@/testing/declaredStyle'
 import { renderWithProviders } from '@/testing/renderWithProviders'
 
 function renderEntry(danger: boolean): void {
@@ -26,7 +27,7 @@ describe('MenuEntry', () => {
 
     const icon = await screen.findByTestId('icon')
     const label = await screen.findByRole('menuitem')
-    expect(getComputedStyle(label).color).toBe(
+    expect(declaredStyle(label, 'color')).toBe(
       'var(--twake-palette-error-main)'
     )
     expect(getComputedStyle(icon).color).toBe(getComputedStyle(label).color)
